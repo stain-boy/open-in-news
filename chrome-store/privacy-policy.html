@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open in News privacy</title>
+<style>
+/* VOICE: plain, formal memo; a privacy policy should read calmly.
+   IDEA: a well-set policy sheet.
+   PICTURE: a ruled table of what is sent where.
+   COLOUR and TYPE: black on white, Inter, one blue for links.
+   LAYOUT: single column, 680px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#16171a,#e9eaee);--muted:light-dark(#5a5d66,#a3a7b2);--rule:light-dark(#dcdde2,#2c2e35);--link:light-dark(#1a4fd6,#8eb0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,-apple-system,system-ui,Helvetica,Arial,sans-serif}
+main{max-width:720px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,18px)}
+h1{font-size:34px;line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h2{font-size:20px;margin:36px 0 8px}
+.date{color:var(--muted);margin:0 0 28px;font-size:14px}
+.lead{font-size:18px}
+a{color:var(--link)}
+table{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule)}
+th{font-weight:600}
+code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--muted)}}
+</style>
+</head>
+<body>
+<main>
+<h1>Open in News: privacy policy</h1>
+<p class="date">Applies to the browser extension "Open in News (for Apple News+ readers)". Last updated 29 November 2026.</p>
+
+<p class="lead">The extension has no server of its own, no account, no analytics and no advertising. It collects nothing about you. To do its one job, it sends the address of the news article you are viewing to the services below, and only on news sites you have turned on.</p>
+
+<h2>What is sent, and where</h2>
+<table class="stack">
+<thead><tr><th>Sent to</th><th>What</th><th>When</th></tr></thead>
+<tbody>
+<tr><td data-l="Sent to">Apple (news-assets.apple.com)</td><td data-l="What">A bucket number worked out from a one-way hash of the article address, to fetch the matching part of Apple's public list of news links. The address itself is not sent</td><td data-l="When">When you open an article on a site you have turned on</td></tr>
+<tr><td data-l="Sent to">Apple (api.apple-cloudkit.com)</td><td data-l="What">Requests for Apple News channel and article records. These name Apple's own codes, not you or the page</td><td data-l="When">On sites you have turned on, at most every few minutes</td></tr>
+<tr><td data-l="Sent to">A search relay you set up yourself</td><td data-l="What">The article address and headline</td><td data-l="When">Only if you enter a relay address under Search relay, and the other lookups found nothing</td></tr>
+</tbody>
+</table>
+<p>No cookies are sent with any of these requests. The extension does not read page content beyond the article's address and headline.</p>
+
+<h2>What is kept on your device</h2>
+<p>Your settings (which sites are on, automatic opening, any relay address and token), recently found article links, and a short log of recent lookups you can view and clear from the popup. All of it stays in the browser's own extension storage on your device. None of it is sent anywhere by the extension.</p>
+
+<h2>What is not collected</h2>
+<p>No browsing history, no personal details, no location, no identifiers, nothing from sites you haven't turned on. Nothing is sold or shared with anyone, and nothing is used for advertising or credit decisions.</p>
+
+<h2>Third parties</h2>
+<p>Requests to Apple are handled under <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a>. A search relay is run by whoever set it up; the extension's author does not operate one for the public.</p>
+
+<h2>Changes and contact</h2>
+<p>If this changes, this page will be updated and the date above changed. Questions: use the support link on the extension's Chrome Web Store page.</p>
+</main>
+</body>
+</html>

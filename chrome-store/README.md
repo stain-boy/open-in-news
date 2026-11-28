@@ -3,6 +3,9 @@
 [Listing and dashboard copy](listing.md) includes the description, permission
 justifications, reviewer instructions and Unlisted distribution setting.
 
+[Privacy policy HTML](privacy-policy.html) is the source copy. The listing
+links to the publicly accessible policy on Claude.
+
 [Download the 2.0.0 upload ZIP](OpenInNews-2.0.0-chrome-store.zip) from GitHub.
 
 ## Build the upload
