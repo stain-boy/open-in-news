@@ -7,6 +7,7 @@ misses. Reading News+ articles requires your own subscription.
 
 - [Extension source and manifest](extension/manifest.json)
 - [Version history](extension/CHANGES.txt)
+- [Chrome Web Store build and listing](chrome-store/README.md)
 - [Linux, seedbox and NAS relay install guide](apple-news-relay-kit/README.md)
 - [Mac helper build and setup guide](extension/RELAY.md)
 - [Extension licence and attribution](extension/LICENSE.md)
