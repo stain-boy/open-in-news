@@ -85,7 +85,7 @@ Review each certification before accepting:
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
 - I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
-**Privacy policy URL:** enter the public URL for the "Open in News privacy" page. Confirm that it opens without signing in.
+**Privacy policy URL:** [Open in News privacy](https://claude.ai/artifact/3HCiCvfgKR5FXnoMVaC7Yv)
 
 ## Distribution tab
 
