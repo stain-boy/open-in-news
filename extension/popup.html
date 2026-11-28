@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { color-scheme: light dark; --accent: #4f46e5; }
+    body { margin: 0; padding: 14px 16px; min-width: 260px; font: 15px -apple-system, system-ui, sans-serif; }
+    #open { display: block; width: 100%; padding: 12px; border: 0; border-radius: 12px;
+            background: var(--accent); color: #fff; font: 600 16px -apple-system, system-ui, sans-serif; }
+    #open:disabled { opacity: .45; }
+    #note { min-height: 1.3em; margin: 8px 2px 10px; color: GrayText; font-size: 13px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px;
+           border-top: 0.5px solid color-mix(in srgb, currentColor 20%, transparent); }
+    .row small { display: block; color: GrayText; font-size: 12px; }
+    input[type="checkbox"] { accent-color: var(--accent); width: 20px; height: 20px; }
+    #archive, #relay, #show-log, #copy-log, #clear-log { margin-top: 8px; padding: 7px 10px; }
+  </style>
+</head>
+<body>
+  <button id="open">Open in News</button>
+  <div id="note"></div>
+  <label class="row"><span>Use on <b id="site"></b><small>Check articles on this site as they load</small></span><input type="checkbox" id="site-on"></label>
+  <label class="row"><span>Open automatically<small>Otherwise, tap the button on the page</small></span><input type="checkbox" id="auto"></label>
+  <label class="row"><span>Auto-open on this site<small>Off: use the button on this site only</small></span><input type="checkbox" id="site-auto"></label>
+  <script src="compat.js"></script>
+  <button id="archive" type="button">Import Apple News cache</button>
+  <button id="relay" type="button">Search relay</button>
+  <div id="versions" style="margin-top:10px;color:GrayText;font-size:12px"></div>
+  <button id="show-log" type="button">Log</button>
+  <div id="log-box" hidden>
+    <textarea id="log" readonly rows="12" style="width:100%;box-sizing:border-box;margin-top:8px;font:11px ui-monospace,monospace"></textarea>
+    <button id="copy-log" type="button">Copy</button> <button id="clear-log" type="button">Clear</button>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

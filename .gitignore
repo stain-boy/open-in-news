@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.log
+.env
+.env.*
+/dist/
+/extension/helper/news_search
+/extension/helper/data/
+/apple-news-relay-kit/apple-news-search-relay/data/

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apple News search relay</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { max-width: 38rem; margin: 2.5rem auto; padding: 0 1rem; font: 16px system-ui, sans-serif; line-height: 1.45; }
+    label { display: block; margin: 1rem 0; }
+    input[type="url"], input[type="password"] { display: block; box-sizing: border-box; width: 100%; padding: .5rem; margin-top: .25rem; }
+    button { padding: .5rem .8rem; margin-right: .4rem; }
+    #status { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Apple News search relay</h1>
+  <p>When the other lookups miss, the article’s address and headline are sent to your relay, which searches Apple News and returns the matching link.</p>
+  <form id="settings">
+    <label>Relay address <input id="address" type="url" placeholder="https://your-relay.example/path" required></label>
+    <label>Relay token <input id="token" type="password" minlength="24" autocomplete="off" required></label>
+    <button type="submit">Save and test connection</button>
+    <button id="disable" type="button">Disable relay</button>
+  </form>
+  <p id="status" role="status"></p>
+  <script src="compat.js"></script>
+  <script src="relay.js"></script>
+  <script src="relay-settings.js"></script>
+</body>
+</html>

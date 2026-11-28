@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "Apple News Redirect",
+  "version": "2.0.0",
+  "description": "Opens paywalled publisher articles in the Apple News app.",
+  "icons": {
+    "48": "icons/48.png",
+    "96": "icons/96.png",
+    "128": "icons/128.png"
+  },
+  "permissions": [
+    "storage",
+    "tabs",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "https://news-assets.apple.com/*",
+    "https://api.apple-cloudkit.com/*"
+  ],
+  "background": {
+    "service_worker": "sw.js",
+    "scripts": [
+      "compat.js",
+      "sites.js",
+      "owl.js",
+      "archive.js",
+      "channel.js",
+      "autoopen.js",
+      "sync.js",
+      "icon.js",
+      "relay.js",
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "compat.js",
+        "content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png"
+    }
+  },
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ]
+}

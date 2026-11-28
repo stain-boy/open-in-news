@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Import Apple News cache</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { max-width: 36rem; margin: 3rem auto; padding: 0 1rem; font: 16px system-ui, sans-serif; line-height: 1.55; }
+    h1 { font-size: 1.5rem; }
+    input { display: block; margin-top: 0.5rem; max-width: 100%; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Import Apple News cache</h1>
+  <p>Select the <code>article-record-source</code> file copied from Apple News on your Mac. If you already made a copy, look in <code>~/news-cache-sample</code>.</p>
+  <p>The extension stores article IDs, publisher URLs or story IDs, and channel IDs locally.</p>
+  <label for="archive-file">Apple News cache file</label>
+  <input id="archive-file" type="file">
+  <p id="archive-note" role="status"></p>
+  <script src="compat.js"></script>
+  <script src="cache-import.js"></script>
+  <script src="archive-import.js"></script>
+</body>
+</html>

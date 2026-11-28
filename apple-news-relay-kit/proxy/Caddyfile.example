@@ -1,0 +1,7 @@
+# Caddy gets and renews the HTTPS certificate itself.
+# The relay is then at https://relay.example.com/applenewsrelay
+relay.example.com {
+    handle_path /applenewsrelay/* {
+        reverse_proxy 127.0.0.1:8765
+    }
+}

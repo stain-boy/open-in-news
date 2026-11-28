@@ -1,0 +1,165 @@
+Repackaged from https://github.com/djnesmith/OpenInNews (PolyForm Noncommercial 1.0.0, see LICENSE.md).
+Changes: Chrome manifest used in place of the Safari one (no nativeMessaging);
+background declared both as a service worker and as background scripts so
+WebKit-based browsers such as Orion can use whichever they support. Added Australian sites to sites.js, and background.js now treats News Corp
+'/news-story/<hex id>' URLs as articles.
+Paywall redirect pages (/subscribe/...?dest=) are unwrapped to the article address before lookup.
+A thin progress bar shows at the top of a page while it is being looked up (content.js; willCheck in background.js).
+A miss on a News Corp or Nine page is retried at the same path on its sister mastheads.
+More News Corp regional sites added.
+
+Version 1.1
+On a URL-index miss, look up publisher-selected articles for the supported
+Australian Apple News channels directly via Apple's public CloudKit endpoint.
+CODE Sports is also checked for News Corp sport links. Match by publisher URL
+or the shared News Corp story ID. Cache channel selections locally for five
+minutes and let misses expire so new selections can be discovered.
+
+Version 1.2
+Recognise the verified syndicated NT News / Herald Sun opinion story by its
+News Corp story ID when Apple's URL index misses.
+
+Version 1.3
+When a News Corp story still misses, check the configured sister mastheads'
+Apple News selections by shared story ID, including non-sport stories.
+Retain up to 300 discovered links per catalogue as selections rotate.
+
+Version 1.4
+Channel lookups reworked for reliability (channel.js). Featured stories are
+refreshed on every visit to a site that is turned on, front pages included, at
+most once per five minutes per channel, and remembered for seven days instead
+of a count of 300. The cross-masthead check now uses the per-channel lists (the
+separate capped "syndicated" list is gone). Article records are kept and only
+unseen codes are fetched; requests run in parallel with an eight second limit
+on the wait. After an error from Apple nothing is requested for ten minutes.
+Any /news-story/ address is matched by story ID, whatever the host.
+
+Version 1.5
+Channel lookups now also follow the "related" links out of News Corp stories,
+up to two links from a featured story, 80 stories per refresh. Everything seen
+is remembered for a year in a compact form (story ID or address, article code,
+channel, day last seen), up to 3,000 stories per channel. Stories remembered by
+earlier versions carry over.
+
+Version 1.6
+Bundle a public catalogue of article IDs and publisher matches found in a
+live crawl of channel selections and related Apple News records, plus two
+previously supplied links independently verified against the publisher URLs.
+Add optional, local import of a macOS Apple News article-record-source copy.
+Imported links are retained separately from the rotating channel history.
+Keep a known link available when the channel lookup reaches its deadline.
+Retain story matches from the legacy syndicated catalogue when updating.
+
+Version 1.7.0
+Add an optional headline-search relay after public lookups miss.
+Include a Mac News search backend and a portable relay API. See RELAY.md.
+
+Version 1.7.1
+Use the News sidebar search action and verify text focus before typing.
+Add diagnostic output for focus, results and Copy Link.
+
+Version 1.7.2
+Read or copy the article link directly from News search results.
+Report the result of publisher URL verification in diagnostic mode.
+
+Version 1.7.3
+A copy of the extension can carry a built-in relay (RELAY_DEFAULT in relay.js),
+used until another is saved under Search relay. "Disable relay" now turns the
+relay off, built-in or saved. The relay can be the Linux search relay as well
+as the Mac helper; the settings page no longer assumes the Mac.
+
+Version 1.7.4
+Recognise the mobile sites' tags.news.com.au "newskey/generator.html?origin="
+redirect page as the article it wraps, as the /subscribe/ page already was.
+On iPhone and iPad the Open in News button links straight to applenewss:///,
+and the popup shows that button on the page in place of redirecting the tab.
+
+Version 1.7.5
+The page check no longer waits for the page to finish loading. A quick pass
+(index, channels, saved links) runs at once; the relay is asked only if that
+misses, once the headline is readable or after two seconds. Redirect and
+paywall pages are never waited on. The button shows even on a page that has
+not finished loading, and the progress bar stops after 40 seconds at most.
+
+Version 1.7.6
+On iPhone and iPad nothing jumps to applenewss: by script any more, since the
+browser does not hand that to News. A found article shows a red Open in News
+button on the page, and the popup shows a tappable link. Articles the relay
+found are remembered while the browser runs.
+
+Version 1.7.7
+The relay is asked for any article on a site that is turned on, not only when
+automatic opening is on and the page has not been opened recently. What it
+finds is kept with the saved links, so later visits need no relay. On iPhone
+and iPad the popup puts the button on the page and closes.
+
+Version 1.7.8
+On iPhone and iPad, automatic opening tries a scripted link click and then a
+hidden frame, in case the browser accepts either in place of a tap. The Open
+in News button remains as the fallback.
+
+Version 1.7.9
+On iPhone and iPad the immediate jump to applenewss: is back as the first
+attempt at automatic opening (removed in 1.7.6), followed by the link click
+and hidden frame.
+
+Version 1.8.0
+The search relay is now asked alongside the quick lookups (after a 0.7 s head
+start) instead of after they finish, which could take 10 s or more on a miss.
+The two page checks run side by side. On iPhone and iPad the 15-minute
+"don't open twice" rule starts only once News has actually come up, and a small
+label by the progress bar counts the seconds and reports the result.
+
+Version 1.8.1
+The background script no longer uses a timer before asking the search relay
+(the page times the head start). On iPhone and iPad the label also shows what
+the index and relay lookups are doing.
+
+Version 1.8.2
+On iPhone and iPad the jump to News waits until the page has been read (or 3 s,
+stopping the page first): Orion refused it while the page was still arriving,
+which broke the fastest finds. The label says why a found article is not
+opening by itself.
+
+Version 1.8.3
+A log of what each page did (checks, jumps, whether News came up), shown under
+Log in the popup, to trace jumps that fail on iPhone.
+
+Version 1.8.4
+Each part (popup, background, page script) shows its own version, in the popup
+and in the label on the page, to catch a browser still running an older copy
+of one of them.
+
+Version 1.8.5
+On iPhone and iPad the jump is tried in a hidden frame first, then a link click,
+then the page address, 0.9 s apart, each named in the log. A page being replaced
+no longer counts as News having come up.
+
+Version 1.8.6
+On iPhone and iPad: one jump attempt instead of three; on News Corp's mobile
+redirect page (tags.news.com.au) the button only, as Orion refused every jump
+from it. Button taps and the first moment of each page are logged.
+
+Version 1.8.7
+Experiment, iPhone and iPad only: from News Corp's mobile redirect page the tab
+is sent to Apple's page for the article (apple.news/<id>#openinnews) and the
+jump to News is made from there.
+
+Version 1.8.8
+On iPhone and iPad every jump, and the Open in News button, now use Apple's
+link (https://apple.news/<id>) in place of applenewss:, on every page. The
+15-minute rule is recorded for it.
+
+Version 2.0.0 (stable)
+The work of 1.7.3 to 1.8.8, tidied.
+- Search relay: asked alongside the index and channel lookups, not after them.
+  A copy can carry a built-in relay.
+- iPhone and iPad (Orion): News is opened through Apple's link,
+  https://apple.news/<id>, once the page has been read. News Corp's mobile
+  redirect page (tags.news.com.au) and /subscribe/ pages are read for the
+  article they stand for.
+- The line under the progress bar says what is happening, on every device:
+  Checking, Searching, Opening in News, In Apple News, Not in Apple News.
+- Popup: Log shows what recent pages did; the version line warns when the
+  browser is running parts from different versions.
+- Updating: delete the old extension before installing, don't copy over it.
