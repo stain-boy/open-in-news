@@ -3,6 +3,8 @@
 [Listing and dashboard copy](listing.md) includes the description, permission
 justifications, reviewer instructions and Unlisted distribution setting.
 
+[Download the 2.0.0 upload ZIP](OpenInNews-2.0.0-chrome-store.zip) from GitHub.
+
 ## Build the upload
 
 Run `python3 chrome-store/build.py` from a Git checkout. The script packages
