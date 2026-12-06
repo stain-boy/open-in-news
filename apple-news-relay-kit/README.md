@@ -19,11 +19,12 @@ Docker) on 28 November 2026.
 
 ## Read this first
 
-- **Keep it small.** This is for you and one or two people you trust. It talks to Apple's
-  servers in a way Apple doesn't document or support, and it may stop working without
-  notice. Don't publish the address.
-- **The token is a password.** Anyone with the address and the token can use your relay.
-  Hand it over directly. Never post it.
+- **Relay use is optional.** Open in News+ suggests a hosted relay that accepts
+  requests without a token. It starts off until you enable it in Search relay
+  settings. The search interface is undocumented and may change without notice.
+- **Self-hosted relays require a token by default.** Share the token privately
+  with people you want to grant access. If you enable tokenless mode, anyone who
+  can reach your relay URL can use it.
 - **Everyone needs their own News+.** The relay finds links. It doesn't unlock anything.
 - **Check your host's rules.** Some seedbox providers restrict running your own services.
 - **It only needs outbound HTTPS.** No Apple account, no sign-in, no Mac.
