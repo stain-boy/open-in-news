@@ -11,20 +11,20 @@ Upload `OpenInNews-2.0.1-chrome-store.zip` to the existing item.
 **Description**
 
 ```
-Open in News+ sends you from a news website to the same story in the Apple News app, for people who already subscribe to Apple News+.
+Open in News+ sends you from a news website to the same story in the Apple News app.
 
 When you open an article on a news site you have turned on, the extension checks whether that story is in Apple News. If it is, it opens it in the News app, either straight away or when you tap the button it adds to the page. You choose which sites it runs on and whether it opens automatically.
 
 How it finds stories:
-- Apple's public list of web links to Apple News articles.
-- Apple News channel listings, including other mastheads that run the same syndicated story.
-- An optional search relay. The publisher's relay is suggested in settings, and you can enter your own. The relay starts off. If you enable it, the extension sends the article address and headline when it asks the relay to help find a match.
+1. Apple's public list of web links to Apple News articles.
+2. Apple News channel listings, including other mastheads that run the same syndicated story.
+3. Optionally uses an Apple News search relay for stories the first two methods miss. Access to the relay requires manual enabling of this. A default relay is offered, but your own relay can be self-hosted.
 
-What it does not do: it does not unlock, copy or show any article in the browser. You read the story in the News app, under your own subscription. Without Apple News+, subscriber stories stay locked in News too.
+Note Open in News+ does not unlock, copy or show any article in the browser. You read the story in the News app, under your own News+ subscription.
 
-This listing is for Chrome on a Mac with Apple News. The separate generic build can also be installed manually in Orion on iPhone and iPad.
+Works in Chrome, Brave and other Chromium browsers on a Mac with Apple News, and in Orion on iPhone and iPad.
 
-Based on OpenInNews by Naren Hazareesingh (https://github.com/narenh/OpenInNews), used under the PolyForm Noncommercial License 1.0.0. Not affiliated with or endorsed by Apple. Apple News and Apple News+ are trademarks of Apple Inc.
+Based in part on OpenInNews by Naren Hazareesingh (https://github.com/narenh/OpenInNews), used under the PolyForm Noncommercial License 1.0.0. Not affiliated with or endorsed by Apple. Apple News and Apple News+ are trademarks of Apple Inc.
 ```
 
 **Category:** News & Weather (or Productivity if News isn't offered)
