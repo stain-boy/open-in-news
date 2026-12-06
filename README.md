@@ -50,7 +50,7 @@ For a relay hosted on your Mac, use the
 the Python relay.
 
 In the extension popup, open **Search relay**, enter the relay address and
-its locally generated token, and choose **Save and test connection**.
+its token if required, and choose **Save and test connection**.
 Remote relays need HTTPS. Keep the address, token, runtime data and any
 personalised extension builds outside Git. The Linux relay prints its token
 in startup logs, so redact it before sharing logs. Review extension logs

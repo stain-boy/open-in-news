@@ -29,7 +29,9 @@ For hosts without Docker, build the pinned Perun source using Rust, install Pyth
 
 ## API
 
-Both endpoints accept POST and require `Authorization: Bearer YOUR_RELAY_TOKEN`.
+Both endpoints accept POST and require `Authorization: Bearer YOUR_RELAY_TOKEN`
+by default. Set the relay's environment variable `RELAY_ALLOW_TOKENLESS=1` to
+accept requests without a token. This setting leaves any saved token intact.
 
 `/health` returns `{"status":"ready","api":1}` with additional backend information.
 

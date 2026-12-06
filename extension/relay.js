@@ -2,6 +2,8 @@
 const RELAY_SETTINGS = 'appleNewsRelay';
 /* A relay built into this copy of the extension. null means none: enter one under Search relay. */
 const RELAY_DEFAULT = null;
+/* A suggested address for the settings form. Saving it enables the relay. */
+const RELAY_SUGGESTED_ADDRESS = '';
 const RELAY_ARTICLE = /^https:\/\/apple\.news\/(A[A-Za-z0-9_-]{21}[AQgw])$/;
 
 function relayAddress(value) {
@@ -18,12 +20,14 @@ function relayAddress(value) {
 
 async function relayRequest(config, endpoint, payload) {
   const { base } = relayAddress(config.base);
+  const headers = { 'Content-Type': 'application/json' };
+  if (config.token) headers.Authorization = 'Bearer ' + config.token;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 27000);
   try {
     const response = await fetch(base + endpoint, {
       method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + config.token },
+      headers,
       body: JSON.stringify(payload), signal: controller.signal
     });
     const result = await response.json().catch(() => null);
@@ -38,5 +42,5 @@ async function relayRequest(config, endpoint, payload) {
 async function relayConfig() {
   const { [RELAY_SETTINGS]: saved } = await browser.storage.local.get(RELAY_SETTINGS);
   if (saved?.disabled) return null;
-  return saved?.base && saved?.token ? saved : RELAY_DEFAULT;
+  return saved?.base ? saved : RELAY_DEFAULT;
 }

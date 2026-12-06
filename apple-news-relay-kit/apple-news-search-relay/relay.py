@@ -185,6 +185,8 @@ class Resolver:
 
 
 def relay_token(directory):
+    if os.environ.get("RELAY_ALLOW_TOKENLESS") == "1":
+        return None
     configured = os.environ.get("RELAY_TOKEN", "").strip()
     if configured:
         return configured
@@ -223,7 +225,7 @@ def serve(resolver, token, port):
             self.end_headers()
 
         def do_POST(self):
-            if not hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + token):
+            if token is not None and not hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + token):
                 self.reply(401, {"message": "Incorrect relay token."})
                 return
             if self.path == "/health":
@@ -262,5 +264,8 @@ if __name__ == "__main__":
     signer.headers()
     port = int(os.environ.get("PORT", "8765"))
     print(f"Relay ready on port {port}. Apple account sign-in is not required.", flush=True)
-    print(f"Extension relay token: {token}", flush=True)
+    if token is None:
+        print("Relay requests do not require a token.", flush=True)
+    else:
+        print(f"Extension relay token: {token}", flush=True)
     serve(Resolver(signer), token, port)

@@ -4,7 +4,7 @@ const token = document.getElementById('token');
 const status = document.getElementById('status');
 
 relayConfig().then((current) => {
-  address.value = current?.base ?? '';
+  address.value = current?.base ?? RELAY_SUGGESTED_ADDRESS;
   token.value = current?.token ?? '';
   if (current && current === RELAY_DEFAULT) status.textContent = 'Using the relay built into this copy.';
 }, (error) => { status.textContent = error.message; });
@@ -35,7 +35,7 @@ form.addEventListener('submit', async (event) => {
 
 document.getElementById('disable').onclick = async () => {
   await browser.storage.local.set({ [RELAY_SETTINGS]: { disabled: true } });
-  address.value = '';
+  address.value = RELAY_SUGGESTED_ADDRESS;
   token.value = '';
   status.textContent = 'Relay turned off.';
 };

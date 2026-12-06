@@ -14,7 +14,7 @@ Docker) on 28 November 2026.
 |---|---|
 | `install.sh` | Installs and starts the relay for one user on Linux. No root needed. |
 | `uninstall.sh` | Stops it and removes its service. Deletes no folders. |
-| `apple-news-search-relay/` | The relay itself (version 0.1.0), unchanged, with its own README and Docker files. |
+| `apple-news-search-relay/` | The relay, with its own README and Docker files. |
 | `proxy/` | Reverse-proxy examples: plain nginx, Ultra.cc nginx, Caddy. |
 
 ## Read this first
@@ -165,11 +165,39 @@ Then repeat the health check from another computer through the HTTPS address:
 curl -s -X POST -H "Authorization: Bearer YOUR_TOKEN" https://your-host/applenewsrelay/health
 ```
 
+## Run without a token
+
+The kit requires a token by default. To allow tokenless requests on a Linux
+relay, set `RELAY_ALLOW_TOKENLESS=1` in the relay process environment. If you
+already have a relay installed, update its installed `relay.py` first and
+preserve its localhost bind. The installer leaves existing copies in place.
+
+For the systemd user service, run `systemctl --user edit applenewsrelay.service`
+and add:
+
+```ini
+[Service]
+Environment=RELAY_ALLOW_TOKENLESS=1
+```
+
+Restart with `systemctl --user restart applenewsrelay.service`. For a manual
+start, set the variable before running the start script. For Docker, set it
+in the container's environment and rebuild with the updated relay source.
+
+In this mode, leave out the `Authorization` header when testing. Anyone who can
+reach the endpoint can use it, so scope access or rate-limit it at your proxy
+as appropriate. Remove the environment setting and restart to require tokens
+again. The existing token file is retained.
+
 ## Connect the extension
 
 **The ordinary way.** Install the generic build of the extension. Open its popup, choose
-**Search relay**, enter the HTTPS address (no trailing slash) and the token, and choose
-**Save and test connection**.
+**Search relay**, enter the HTTPS address, and choose **Save and test connection**.
+Enter a token for a relay that requires one. Leave it blank in tokenless mode.
+
+**A build with an address pre-filled.** Set `RELAY_SUGGESTED_ADDRESS` in
+`extension/relay.js` to the HTTPS URL. This fills in the address in **Search
+relay**. Users enable the relay by choosing **Save and test connection**.
 
 **A build with the relay baked in**, so friends install it and it just works. Unzip the
 generic build and change two files:
