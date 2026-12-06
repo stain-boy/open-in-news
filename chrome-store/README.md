@@ -3,9 +3,8 @@
 [Listing and dashboard copy](listing.md) includes the description, permission
 justifications and reviewer instructions.
 
-[Privacy policy HTML](privacy-policy.html) is the updated source copy. Before
-submitting 2.0.1, update the public policy to match and verify that the dashboard
-points to it.
+[Privacy policy](privacy-policy.md) renders on GitHub. Use its public URL in
+the dashboard. An [HTML copy](privacy-policy.html) is also available.
 
 [Download the 2.0.1 upload ZIP](OpenInNews-2.0.1-chrome-store.zip) from GitHub.
 

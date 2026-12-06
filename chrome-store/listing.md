@@ -85,7 +85,7 @@ Review each certification before accepting:
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
 - I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
-**Privacy policy URL** — Update the [current public policy](https://claude.ai/artifact/3HCiCvfgKR5FXnoMVaC7Yv) using the [2.0.1 policy source](privacy-policy.html) before submitting, or supply a public URL for the updated policy.
+**Privacy policy URL** — [Open in News+ privacy policy](https://github.com/stain-boy/open-in-news/blob/main/chrome-store/privacy-policy.md)
 
 ## Distribution tab
 
