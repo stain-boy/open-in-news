@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open in News privacy</title>
+<title>Open in News+ privacy</title>
 <style>
 /* VOICE: plain, formal memo; a privacy policy should read calmly.
    IDEA: a well-set policy sheet.
@@ -29,10 +29,10 @@ code{font-size:14px;overflow-wrap:anywhere}
 </head>
 <body>
 <main>
-<h1>Open in News: privacy policy</h1>
-<p class="date">Applies to the browser extension "Open in News (for Apple News+ readers)". Last updated 29 November 2026.</p>
+<h1>Open in News+ privacy policy</h1>
+<p class="date">Applies to the Open in News+ browser extension. Last updated 6 December 2026.</p>
 
-<p class="lead">The extension has no server of its own, no account, no analytics and no advertising. It collects nothing about you. To do its one job, it sends the address of the news article you are viewing to the services below, and only on news sites you have turned on.</p>
+<p class="lead">Open in News+ looks up links to articles in Apple News. The extension uses no analytics or advertising and has no account. The extension publisher operates an optional search relay. On fresh installs the relay is off, and you can enable or disable it in Search relay settings.</p>
 
 <h2>What is sent, and where</h2>
 <table class="stack">
@@ -40,19 +40,19 @@ code{font-size:14px;overflow-wrap:anywhere}
 <tbody>
 <tr><td data-l="Sent to">Apple (news-assets.apple.com)</td><td data-l="What">A bucket number worked out from a one-way hash of the article address, to fetch the matching part of Apple's public list of news links. The address itself is not sent</td><td data-l="When">When you open an article on a site you have turned on</td></tr>
 <tr><td data-l="Sent to">Apple (api.apple-cloudkit.com)</td><td data-l="What">Requests for Apple News channel and article records. These name Apple's own codes, not you or the page</td><td data-l="When">On sites you have turned on, at most every few minutes</td></tr>
-<tr><td data-l="Sent to">A search relay you set up yourself</td><td data-l="What">The article address and headline</td><td data-l="When">Only if you enter a relay address under Search relay, and the other lookups found nothing</td></tr>
+<tr><td data-l="Sent to">The publisher's suggested relay or a relay you choose</td><td data-l="What">The article address and headline. If you enter a relay token, the extension sends it to that relay for authentication.</td><td data-l="When">After you enable a relay and the extension asks it to find a match. Other lookups may still be running.</td></tr>
 </tbody>
 </table>
 <p>No cookies are sent with any of these requests. The extension does not read page content beyond the article's address and headline.</p>
 
 <h2>What is kept on your device</h2>
-<p>Your settings (which sites are on, automatic opening, any relay address and token), recently found article links, and a short log of recent lookups you can view and clear from the popup. All of it stays in the browser's own extension storage on your device. None of it is sent anywhere by the extension.</p>
+<p>The extension stores your settings, recently found article links, and a short log of recent lookups in the browser. You can view and clear the log from the popup. A relay address is used to contact the chosen relay, and any configured token is sent only to that relay.</p>
 
-<h2>What is not collected</h2>
-<p>No browsing history, no personal details, no location, no identifiers, nothing from sites you haven't turned on. Nothing is sold or shared with anyone, and nothing is used for advertising or credit decisions.</p>
+<h2>How lookup data is used</h2>
+<p>The extension uses article details for the link lookup described above. The publisher does not sell that data or use it for advertising or credit decisions.</p>
 
 <h2>Third parties</h2>
-<p>Requests to Apple are handled under <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a>. A search relay is run by whoever set it up; the extension's author does not operate one for the public.</p>
+<p>Requests to Apple are handled under <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a>. If you choose a relay other than the publisher's suggested relay, its operator handles the requests it receives.</p>
 
 <h2>Changes and contact</h2>
 <p>If this changes, this page will be updated and the date above changed. Questions: use the support link on the extension's Chrome Web Store page.</p>

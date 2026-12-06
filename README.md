@@ -1,11 +1,12 @@
-# OpenInNews 2.0.0
+# Open in News+ 2.0.1
 
-OpenInNews is packaged as **Apple News Redirect** in the browser. It looks for
-Apple News versions of publisher articles and opens matching links in the News
-app. An optional relay searches Apple News when the extension's usual lookup
-misses. Reading News+ articles requires your own subscription.
+Open in News+ looks for Apple News versions of publisher articles and opens
+matching links in the News app. An optional relay can help find articles when
+the extension's usual lookups have yet to find a match. Reading News+ articles
+requires your own subscription.
 
 - [Extension source and manifest](extension/manifest.json)
+- [Chrome Web Store upload ZIP for 2.0.1](chrome-store/OpenInNews-2.0.1-chrome-store.zip)
 - [Version history](extension/CHANGES.txt)
 - [Chrome Web Store build and listing](chrome-store/README.md)
 - [Linux, seedbox and NAS relay install guide](apple-news-relay-kit/README.md)
@@ -21,7 +22,7 @@ dependency installation or bundling step. From the repository root, use
 ```sh
 mkdir -p dist
 repo_root="$(pwd)"
-git archive --format=zip --output="$repo_root/dist/OpenInNews-2.0.0-generic.zip" HEAD:extension
+git archive --format=zip --output="$repo_root/dist/OpenInNews-2.0.1-generic.zip" HEAD:extension
 ```
 
 The archive is built from the committed extension tree, with `manifest.json`
@@ -36,7 +37,18 @@ Remove the old extension before reinstalling on each device.
   **On My iPhone → Orion → Extensions**. Enable Chrome extension support in
   Orion, then choose **Extensions → + → Install from File**.
 
-## Rebuild and connect the relay
+## Use the optional search relay
+
+The publisher's hosted relay is pre-filled under **Search relay** and starts
+off on fresh installs. To enable it, leave the token field blank and choose
+**Save and test connection**. An enabled relay receives the article address
+and headline when the extension asks it to search. Choose **Disable relay**
+to turn it off again. Existing relay settings are kept when updating in place.
+
+To use your own relay, replace the suggested address and enter its token if
+required. Remote relays use HTTPS.
+
+## Rebuild your own relay
 
 For Linux x86-64 or a seedbox, copy the whole `apple-news-relay-kit/` folder
 to the machine. It needs Python 3.10+, Git, curl, a C compiler and outbound
@@ -49,10 +61,8 @@ For a relay hosted on your Mac, use the
 [Mac helper guide](extension/RELAY.md) to compile the Swift helper and start
 the Python relay.
 
-In the extension popup, open **Search relay**, enter the relay address and
-its token if required, and choose **Save and test connection**.
-Remote relays need HTTPS. Keep the address, token, runtime data and any
-personalised extension builds outside Git. The Linux relay prints its token
+Keep private relay addresses, tokens, runtime data and any personalised
+extension builds outside Git. A token-protected Linux relay prints its token
 in startup logs, so redact it before sharing logs. Review extension logs
 for article URLs before sharing them.
 

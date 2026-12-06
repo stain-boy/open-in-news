@@ -15,7 +15,6 @@ def main():
     with ZipFile(io.BytesIO(source)) as extension:
         manifest = json.loads(extension.read("manifest.json"))
         manifest.update(
-            name="Open in News (for Apple News+ readers)",
             short_name="Open in News",
             description=(
                 "Opens news articles in the Apple News app, "

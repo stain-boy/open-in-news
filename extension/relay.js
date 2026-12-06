@@ -3,7 +3,7 @@ const RELAY_SETTINGS = 'appleNewsRelay';
 /* A relay built into this copy of the extension. null means none: enter one under Search relay. */
 const RELAY_DEFAULT = null;
 /* A suggested address for the settings form. Saving it enables the relay. */
-const RELAY_SUGGESTED_ADDRESS = '';
+const RELAY_SUGGESTED_ADDRESS = 'https://awesomesauce.niobe.usbx.me/applenewsrelay';
 const RELAY_ARTICLE = /^https:\/\/apple\.news\/(A[A-Za-z0-9_-]{21}[AQgw])$/;
 
 function relayAddress(value) {

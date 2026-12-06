@@ -1,24 +1,24 @@
-# Chrome Web Store submission: Open in News 2.0.0
+# Chrome Web Store submission for Open in News+ 2.0.1
 
 Draft copy for the Chrome Web Store dashboard. Review the data disclosures and certifications against the package before submitting.
 
 ## Package tab
 
-Upload: `OpenInNews-2.0.0-chrome-store.zip`
+Upload `OpenInNews-2.0.1-chrome-store.zip` to the existing item.
 
 ## Store listing tab
 
 **Description**
 
 ```
-Open in News sends you from a news website to the same story in the Apple News app, for people who already subscribe to Apple News+.
+Open in News+ sends you from a news website to the same story in the Apple News app, for people who already subscribe to Apple News+.
 
 When you open an article on a news site you have turned on, the extension checks whether that story is in Apple News. If it is, it opens it in the News app, either straight away or when you tap the button it adds to the page. You choose which sites it runs on and whether it opens automatically.
 
 How it finds stories:
 - Apple's public list of web links to Apple News articles.
 - Apple News channel listings, including other mastheads that run the same syndicated story.
-- Optionally, a search relay you run yourself, for stories the first two miss. Nothing is sent to a relay unless you set one up.
+- An optional search relay. The publisher's relay is suggested in settings, and you can enter your own. The relay starts off. If you enable it, the extension sends the article address and headline when it asks the relay to help find a match.
 
 What it does not do: it does not unlock, copy or show any article in the browser. You read the story in the News app, under your own subscription. Without Apple News+, subscriber stories stay locked in News too.
 
@@ -71,27 +71,27 @@ These are Apple's public Apple News services. The extension fetches Apple's publ
 
 Host permission / content script on all sites (and optional host permission):
 ```
-The user chooses which news sites the extension runs on, and can add any news site that publishes to Apple News, so the content script must be able to run on any site. On sites that are turned off it does nothing beyond checking that setting. On sites that are turned on it reads only the page's address and headline, and adds a progress bar and an "Open in News" button. The optional host permission is requested only when the user enters their own search relay address, so the extension can contact it.
+The user chooses which news sites the extension runs on, and can add any news site that publishes to Apple News, so the content script must be able to run on any site. On sites that are turned off it does nothing beyond checking that setting. On sites that are turned on it reads only the page's address and headline, and adds a progress bar and an "Open in News" button. The extension requests optional access to the chosen relay host when the user saves and tests the connection.
 ```
 
 **Remote code:** No, I am not using remote code. (All JavaScript is in the package. The extension only fetches data.)
 
 **Data usage**
 
-Review the dashboard categories before submitting. The extension reads article addresses and headlines, keeps lookup history locally, and stores an optional relay address and token locally. If a relay is configured, it receives the article address and headline on fallback and receives the relay token to authenticate each request. Check how the dashboard definitions for website content, web history and authentication information apply.
+Review the dashboard categories before submitting. The extension reads article addresses and headlines, keeps lookup history locally, and stores the user's relay settings locally. An enabled relay receives the article address and headline when asked to search, and a token if the user configured one. The publisher's suggested relay accepts requests without a token. Check how the dashboard definitions for website content, web history and authentication information apply.
 
 Review each certification before accepting:
 - I do not sell or transfer user data to third parties, outside of the approved use cases.
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
 - I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
-**Privacy policy URL:** [Open in News privacy](https://claude.ai/artifact/3HCiCvfgKR5FXnoMVaC7Yv)
+**Privacy policy URL** — Update the [current public policy](https://claude.ai/artifact/3HCiCvfgKR5FXnoMVaC7Yv) using the [2.0.1 policy source](privacy-policy.html) before submitting, or supply a public URL for the updated policy.
 
 ## Distribution tab
 
 **Payments:** Free of charge
 
-**Visibility:** Unlisted
+**Visibility:** Keep the existing item's visibility for this update.
 
 **Regions:** All regions (or just Australia and New Zealand)
 

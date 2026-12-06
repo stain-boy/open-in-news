@@ -24,7 +24,7 @@ $('copy-log').onclick = async () => {
 $('clear-log').onclick = async () => { await send('clearLog'); $('log').value = ''; };
 
 /* The version each part of the extension is running: they should all match. */
-const POPUP_VERSION = '2.0.0';
+const POPUP_VERSION = '2.0.1';
 async function showVersions(tab) {
   const part = (p) => p.then((v) => (typeof v === 'string' ? v : 'none'), () => 'none');
   const background = await part(send('version'));

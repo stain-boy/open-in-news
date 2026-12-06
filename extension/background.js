@@ -426,7 +426,7 @@ const handlers = {
   opened: (m) => markOpened(m.url),
   stage: (m) => stageOf(m.url),
   log: (m) => addLog(m.line),
-  version: () => '2.0.0',
+  version: () => '2.0.1',
   getLog: () => readLog(),
   clearLog: () => { logLines = []; return browser.storage.local.set({ log: [] }); },
   willCheck: (m) => willCheck(m.url),

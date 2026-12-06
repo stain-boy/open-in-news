@@ -6,7 +6,9 @@ const status = document.getElementById('status');
 relayConfig().then((current) => {
   address.value = current?.base ?? RELAY_SUGGESTED_ADDRESS;
   token.value = current?.token ?? '';
-  if (current && current === RELAY_DEFAULT) status.textContent = 'Using the relay built into this copy.';
+  if (!current) status.textContent = 'Relay is off.';
+  else if (current === RELAY_DEFAULT) status.textContent = 'Using the relay built into this copy.';
+  else status.textContent = 'Relay is on.';
 }, (error) => { status.textContent = error.message; });
 
 /* Access to the relay's address: already held for a built-in relay, otherwise asked for. */

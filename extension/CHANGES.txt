@@ -163,3 +163,9 @@ The work of 1.7.3 to 1.8.8, tidied.
 - Popup: Log shows what recent pages did; the version line warns when the
   browser is running parts from different versions.
 - Updating: delete the old extension before installing, don't copy over it.
+
+Version 2.0.1
+- The extension is now called Open in News+.
+- Search relay settings suggest the publisher's hosted relay. It starts off
+  until you save and test the connection. Existing relay settings are retained.
+- Relay tokens are optional for servers that accept tokenless requests.
