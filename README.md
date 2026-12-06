@@ -65,12 +65,3 @@ Keep private relay addresses, tokens, runtime data and any personalised
 extension builds outside Git. A token-protected Linux relay prints its token
 in startup logs, so redact it before sharing logs. Review extension logs
 for article URLs before sharing them.
-
-## Test status
-
-Version 2.0.0 uses Apple's universal links on iPhone and iPad. The supplied
-release notes report three successful redirect-page tests of that route.
-Ordinary paywall pages still need device testing. The supplied relay notes
-report that installer checks, the localhost change and the signer build
-were tested. The scripted systemd and linger steps and the NAS/Docker path
-still need end-to-end testing.
