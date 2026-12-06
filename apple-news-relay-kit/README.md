@@ -5,9 +5,6 @@ when it can't find a story any other way. You give it a publisher's article addr
 searches Apple News and returns the matching Apple News link. The article itself is then
 read in your own News app under your own News+ subscription.
 
-It was written up from a working install on an Ultra.cc seedbox (Debian 13, no root, no
-Docker) on 28 November 2026.
-
 ## What is in the kit
 
 | File | What it is |
