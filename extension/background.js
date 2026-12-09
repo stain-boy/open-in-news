@@ -4,6 +4,8 @@
  */
 
 const COOLDOWN_MS = 15 * 60 * 1000; // don't auto-open the same URL twice in this window
+const HANDOFF_RETRY_MS = 15000;
+const pendingHandoffs = new Map(); // matched article awaiting a mobile handoff, per tab
 const SYNC_INTERVAL_MS = 10 * 60 * 1000; // report activity to the app at most this often
 const APP_ID = 'org.ajdn.AutoOpenInNews';
 
@@ -362,7 +364,26 @@ async function openInTab(tab, id) {
   if (!opened) await browser.tabs.update(tab.id, { url: `applenewss:///${id}` });
 }
 
-async function checkPage(urlString, tabId, title, fast, touch) {
+function handoffPath(url) {
+  return url.host.replace(/^www\./i, '') + url.pathname.replace(/\/$/, '');
+}
+
+function handoffKey(url) {
+  const params = new URLSearchParams(url.search);
+  for (const name of [...params.keys()]) {
+    if (/^(?:utm_.*|fbclid|gclid)$/i.test(name)) params.delete(name);
+  }
+  params.sort();
+  return handoffPath(url) + '?' + params.toString();
+}
+
+function pendingHandoff(tabId) {
+  const entry = pendingHandoffs.get(tabId);
+  if (!entry || entry.expires > Date.now()) return entry;
+  pendingHandoffs.delete(tabId);
+}
+
+async function checkPage(urlString, tabId, title, fast, touch, pageStarted) {
   const url = new URL(articleURL(urlString));
   const initial = await settings();
   const { sites } = initial;
@@ -372,11 +393,16 @@ async function checkPage(urlString, tabId, title, fast, touch) {
   if (!site || !sites[site] || !hasArticleSlug(url)) return null;
 
   const key = url.origin + url.pathname;
+  const trackHandoff = touch && Number.isInteger(tabId) && Number.isFinite(pageStarted);
+  const articleKey = trackHandoff ? handoffKey(url) : null;
+  const pending = trackHandoff ? pendingHandoff(tabId) : null;
+  const waiting = pending?.key === articleKey && pending.pageStarted <= pageStarted &&
+    autoOpens(initial, site);
   // The relay is asked for any page on a site that is turned on; whether News then opens by itself is decided below.
   const useRelay = !fast;
   // Give the full check a chance to find the Australian edition before opening a global match.
-  if (fast && wantsDailyMailAustralia(urlString) && await relayConfig()) return null;
-  const { id } = await lookupWithRelay(urlString, title, useRelay);
+  if (!waiting && fast && wantsDailyMailAustralia(urlString) && await relayConfig()) return null;
+  const { id } = waiting ? pending : await lookupWithRelay(urlString, title, useRelay);
   // Not awaited: the page is waiting for this answer.
   if (id === null) stillOn(tabId, urlString).then((on) => on && setTabIcon(tabId, null)).catch(() => {});
   if (!id) return null;
@@ -386,22 +412,51 @@ async function checkPage(urlString, tabId, title, fast, touch) {
   const { opened } = current;
   const now = Date.now();
   const automatic = autoOpens(current, site);
-  const openNow = automatic && (now - (opened[key] ?? 0) >= COOLDOWN_MS);
+  const lastOpened = Math.max(opened[key] ?? 0, touch ? (opened['mobile:' + handoffPath(url)] ?? 0) : 0);
+  let openNow = automatic && (now - lastOpened >= COOLDOWN_MS);
+  let retry = false;
+  let interruption = '';
+  if (openNow && trackHandoff) {
+    const latest = pendingHandoff(tabId);
+    if (latest?.pageStarted > pageStarted) {
+      openNow = false;
+      interruption = 'the page changed';
+    } else if (latest?.key !== articleKey) {
+      pendingHandoffs.set(tabId, { key: articleKey, id, pageStarted, expires: now + HANDOFF_RETRY_MS, retried: false });
+    } else if (latest.pageStarted < pageStarted) {
+      if (latest.retried) {
+        openNow = false;
+        interruption = 'the page interrupted opening twice';
+      } else {
+        pendingHandoffs.set(tabId, { ...latest, pageStarted, retried: true });
+        retry = true;
+      }
+    } else {
+      retry = latest.retried;
+    }
+  }
   // Not opening by itself: the toolbar button opens the article in one click.
   if (!automatic) stillOn(tabId, urlString).then((on) => on && setTabPopup(tabId, false)).catch(() => {});
   // On iPhone and iPad the browser may refuse the jump, so the page reports it (markOpened) once News has come up.
   if (openNow && !touch) await markOpened(urlString);
-  const why = openNow ? '' : !current.auto ? 'automatic opening is off' : !automatic ? 'this site is set to button only' : 'opened in the last 15 min';
-  return { id, openNow, why };
+  const why = openNow ? '' : interruption ||
+    (!current.auto ? 'automatic opening is off' : !automatic ? 'this site is set to button only' : 'opened in the last 15 min');
+  return { id, openNow, why, retry };
 }
 
 /* Starts the cooldown for this article: it won't open by itself again for a while. */
-async function markOpened(urlString) {
+async function markOpened(urlString, tabId, pageStarted) {
   const url = new URL(articleURL(urlString));
+  const pending = pendingHandoff(tabId);
   const { opened } = await settings();
   const now = Date.now();
   const recent = Object.fromEntries(Object.entries(opened).filter(([, t]) => now - t < COOLDOWN_MS));
-  await browser.storage.local.set({ opened: { ...recent, [url.origin + url.pathname]: now } });
+  recent[url.origin + url.pathname] = now;
+  if (pending?.key === handoffKey(url) && pending.pageStarted === pageStarted) {
+    recent['mobile:' + handoffPath(url)] = now;
+    if (pendingHandoffs.get(tabId) === pending) pendingHandoffs.delete(tabId);
+  }
+  await browser.storage.local.set({ opened: recent });
 }
 
 /* Whether checkPage will look this page up, so the page can show progress meanwhile. */
@@ -456,11 +511,11 @@ async function setAuto(on) {
 }
 
 const handlers = {
-  checkPage: (m, sender) => checkPage(m.url, sender.tab?.id, m.title, m.fast === true, m.touch === true),
-  opened: (m) => markOpened(m.url),
+  checkPage: (m, sender) => checkPage(m.url, sender.tab?.id, m.title, m.fast === true, m.touch === true, m.pageStarted),
+  opened: (m, sender) => markOpened(m.url, sender.tab?.id, m.pageStarted),
   stage: (m) => stageOf(m.url),
   log: (m) => addLog(m.line),
-  version: () => '2.0.4',
+  version: () => '2.0.5',
   getLog: () => readLog(),
   clearLog: () => { logLines = []; return browser.storage.local.set({ log: [] }); },
   willCheck: (m) => willCheck(m.url),

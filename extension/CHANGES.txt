@@ -184,3 +184,9 @@ Version 2.0.4 (Orion test build)
   original lookup as a fallback when it cannot verify a local edition.
 - Recognises Daily Mail articles by the story number before the slug, so
   short headlines can also open automatically when the site is enabled.
+
+Version 2.0.5 (Orion test build)
+- Retries an interrupted mobile handoff once when the same article reloads
+  or redirects within the same tab.
+- Waits briefly for a hidden article tab to return before attempting the
+  handoff. Hiding the tab before a jump no longer starts the cooldown.

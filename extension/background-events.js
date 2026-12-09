@@ -17,6 +17,8 @@ browser.tabs.onUpdated.addListener((tabId, change) => {
   setTabPopup(tabId, true).catch(() => {});
 });
 
+browser.tabs.onRemoved?.addListener((tabId) => pendingHandoffs.delete(tabId));
+
 /*
  * Shows the settings popup for a tab. If the popup doesn't report in shortly,
  * the settings open in a new tab instead. With `oneClick`, a one-click page

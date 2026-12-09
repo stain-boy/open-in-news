@@ -1,8 +1,8 @@
 # Chrome Web Store submission
 
-## Orion 2.0.4 test build
+## Orion 2.0.5 test build
 
-[Download the test ZIP](OpenInNews-2.0.4-chrome-store.zip). Extract it and use
+[Download the test ZIP](OpenInNews-2.0.5-chrome-store.zip). Extract it and use
 **Install from File** in Orion to select the folder containing
 `manifest.json`. Disable the other copy of Open in News+ while testing.
 
@@ -16,6 +16,10 @@ For the Daily Mail edition test, set the browser language to English
 (Australia) and enable **Use on this site** and **Search relay**. The
 extension gives the relay up to eight seconds to find a matching Daily Mail
 Australia record before using the existing lookup.
+
+On enabled sites with automatic opening on, the extension can resume once
+if a page reloads into the same article within 15 seconds. If the tab was
+hidden before the jump, it waits briefly for the tab to return.
 
 ## Store materials
 

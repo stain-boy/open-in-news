@@ -11,7 +11,7 @@
   if (window.top !== window) return;
 
   const scriptStarted = Date.now();
-  const VERSION = '2.0.4'; // written into each part, so a stale copy of one part shows up
+  const VERSION = '2.0.5'; // written into each part, so a stale copy of one part shows up
   const touchDevice = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 0;
 
   /* A line for the log shown in the popup: what this page did and when, to trace a jump that fails. */
@@ -38,7 +38,7 @@
     return;
   }
 
-  function openArticle(id) {
+  function openArticle(id, retry = false, requestedUrl = location.href) {
     const viaScheme = () => { location.href = `applenewss:///${id}`; };
     // On iPhone and iPad: go to Apple's own link for the article, https://apple.news/<id>,
     // once the page has settled (see below). iOS hands that to News before any page loads.
@@ -48,20 +48,34 @@
     // (see `hop` above). The Open in News button is the same link.
     if (touchDevice) {
       const target = `https://apple.news/${id}#openinnews`;
+      const article = pageKey(requestedUrl, true);
+      const waitUntil = Date.now() + 15000;
       // Tell the background script once News has come up, so this article isn't opened again on a
       // reload. A page that is being replaced also goes hidden, so that doesn't count.
       let leaving = false;
+      let waitingForTab = false;
       addEventListener('pagehide', () => { leaving = true; });
+      const samePage = () => !leaving && pageKey(location.href, true) === article;
       const confirm = () => {
-        if (!document.hidden || leaving) return;
+        if (!document.hidden || !samePage()) return;
         document.removeEventListener('visibilitychange', confirm);
         log('page hidden: News came up');
-        browser.runtime.sendMessage({ action: 'opened', url: location.href }).catch(() => {});
+        browser.runtime.sendMessage({ action: 'opened', url: requestedUrl, pageStarted: scriptStarted }).catch(() => {});
       };
-      document.addEventListener('visibilitychange', confirm);
-      setTimeout(() => document.removeEventListener('visibilitychange', confirm), 9000);
       const jump = () => {
-        if (document.hidden || leaving) return;
+        if (!samePage() || Date.now() >= waitUntil) return;
+        if (document.hidden) {
+          if (!waitingForTab) {
+            waitingForTab = true;
+            log('waiting for the article tab to return');
+            document.addEventListener('visibilitychange', jump);
+            setTimeout(() => document.removeEventListener('visibilitychange', jump), waitUntil - Date.now());
+          }
+          return;
+        }
+        document.removeEventListener('visibilitychange', jump);
+        document.addEventListener('visibilitychange', confirm);
+        setTimeout(() => document.removeEventListener('visibilitychange', confirm), 9000);
         log('jump: Apple link');
         location.href = target;
       };
@@ -73,9 +87,14 @@
       const go = (stop) => {
         if (went) return;
         went = true;
-        log(stop ? 'page still arriving at 3 s: stopping it, then jumping' : 'page read: jumping in 400 ms');
-        if (stop && document.readyState === 'loading') { try { window.stop(); } catch {} }
-        setTimeout(jump, stop ? 150 : SETTLE_MS);
+        if (stop) {
+          log('page still arriving at 3 s: stopping it, then jumping');
+          if (!document.hidden && document.readyState === 'loading' && samePage()) { try { window.stop(); } catch {} }
+          setTimeout(jump, 150);
+        } else {
+          log(retry ? 'page read: resuming interrupted jump' : 'page read: jumping in 400 ms');
+          setTimeout(jump, retry ? 0 : SETTLE_MS);
+        }
       };
       if (document.readyState !== 'loading') go(false);
       else {
@@ -141,7 +160,7 @@
   }, () => {});
 
   /* The article a page stands for: paywall and redirect pages carry its address (as articleURL in background.js). */
-  function pageKey(address) {
+  function pageKey(address, includeQuery = false) {
     let url = new URL(address);
     for (let i = 0; i < 4; i++) {
       const inner = /\/newskey\/generator\.html$/.test(url.pathname) ? url.searchParams.get('origin')
@@ -149,7 +168,14 @@
       if (!inner || !/^https?:\/\//i.test(inner)) break;
       try { url = new URL(inner); } catch { break; }
     }
-    return url.origin + url.pathname;
+    const key = url.origin + url.pathname;
+    if (!includeQuery) return key;
+    const params = url.searchParams;
+    for (const name of [...params.keys()]) {
+      if (/^(?:utm_.*|fbclid|gclid)$/i.test(name)) params.delete(name);
+    }
+    params.sort();
+    return key + '?' + params.toString();
   }
 
   /*
@@ -170,11 +196,11 @@
   function ask(fast) {
     const title = fast || namedInAddress ? '' : document.querySelector('meta[property="og:title"]')?.content ||
       document.querySelector('article h1, main h1, h1')?.textContent || document.title;
-    return browser.runtime.sendMessage({ action: 'checkPage', url: pageUrl, title, fast, touch: touchDevice }).then((result) => {
+    return browser.runtime.sendMessage({ action: 'checkPage', url: pageUrl, title, fast, touch: touchDevice, pageStarted: scriptStarted }).then((result) => {
       if (!result?.id || pageKey(location.href) !== pageKey(pageUrl)) return false;
       if (!shown) { shown = true; showPill(result.id); }
       log(`${fast ? 'quick' : 'full'} check found ${result.id}, ${result.openNow ? 'open now' : result.why}${jumped ? ' (already jumping)' : ''}`);
-      if (result.openNow && !jumped) { jumped = true; openArticle(result.id); }
+      if (result.openNow && !jumped) { jumped = true; openArticle(result.id, result.retry, pageUrl); }
       if (!jumped) heldBack = result.why || '';
       done(true);
       return true;
