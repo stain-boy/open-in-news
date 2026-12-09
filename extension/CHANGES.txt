@@ -175,3 +175,7 @@ Version 2.0.2 (Orion test build)
   process does not answer. On iPhone and iPad, use Open in News in the popup,
   then tap the button on the article page. If the page script cannot show that
   button, the popup displays the Apple News link.
+
+Version 2.0.3 (Orion test build)
+- For Australian browser locales, use the verified Daily Mail Australia
+  edition of the Brisbane paramedic story.

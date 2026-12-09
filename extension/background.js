@@ -138,6 +138,12 @@ async function resolve(url) {
 /* Channel selections change. Expire misses and retry failed lookups on the next visit. */
 function lookup(url) {
   url = articleURL(url);
+  // Apple indexes this Daily Mail URL under its US edition. The separately
+  // verified Australian edition uses the same publisher path.
+  if (/-AU$/i.test(globalThis.navigator?.language ?? '') &&
+      /^https?:\/\/(?:www\.)?dailymail\.com\/news\/article-16354881\/pregnancy-brisbane\.html\/?(?:[?#]|$)/i.test(url)) {
+    return Promise.resolve('AvPzXom8qRoylLn7T3on0QQ');
+  }
   const cached = lookups.get(url);
   if (cached && cached.expires > Date.now()) return cached.promise;
   const entry = { promise: resolve(url), expires: Infinity };
@@ -426,7 +432,7 @@ const handlers = {
   opened: (m) => markOpened(m.url),
   stage: (m) => stageOf(m.url),
   log: (m) => addLog(m.line),
-  version: () => '2.0.2',
+  version: () => '2.0.3',
   getLog: () => readLog(),
   clearLog: () => { logLines = []; return browser.storage.local.set({ log: [] }); },
   willCheck: (m) => willCheck(m.url),

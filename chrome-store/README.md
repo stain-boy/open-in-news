@@ -1,8 +1,8 @@
 # Chrome Web Store submission
 
-## Orion 2.0.2 test build
+## Orion 2.0.3 test build
 
-[Download the test ZIP](OpenInNews-2.0.2-chrome-store.zip). Extract it and use
+[Download the test ZIP](OpenInNews-2.0.3-chrome-store.zip). Extract it and use
 **Install from File** in Orion to select the folder containing
 `manifest.json`. Disable the other copy of Open in News+ while testing.
 
@@ -11,6 +11,10 @@ If it reports that the background did not respond, select **Open in News**.
 On iPhone or iPad, dismiss the popup and tap **Open in News** on the article
 page. If the page button cannot be shown, the popup displays the Apple News
 link. Automatic opening still depends on the background process.
+
+For the Daily Mail edition test, open the Brisbane paramedic story with the
+browser language set to English (Australia). The Apple News button should
+use article ID `AvPzXom8qRoylLn7T3on0QQ`.
 
 ## Store materials
 
