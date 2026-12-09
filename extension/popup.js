@@ -68,7 +68,7 @@ $('clear-log').onclick = async () => {
 };
 
 /* The version each part of the extension is running: they should all match. */
-const POPUP_VERSION = '2.0.5';
+const POPUP_VERSION = '2.0.6';
 async function showVersions(tab) {
   const part = async (request) => {
     try {
@@ -125,6 +125,25 @@ async function showVersions(tab) {
   $('site-on').disabled = false;
   $('auto').disabled = false;
   $('open').disabled = false;
+  const edition = $('edition');
+  browser.storage.local.get(OWL_EDITION_SETTING).then((stored) => {
+    const saved = stored[OWL_EDITION_SETTING];
+    let currentEdition = Object.hasOwn(OWL_STOREFRONTS, saved) ? saved : 'auto';
+    edition.value = currentEdition;
+    edition.disabled = false;
+    edition.onchange = async () => {
+      edition.disabled = true;
+      try {
+        await browser.storage.local.set({ [OWL_EDITION_SETTING]: edition.value });
+        currentEdition = edition.value;
+      } catch {
+        edition.value = currentEdition;
+        $('note').textContent = 'Could not save the Apple News edition.';
+      } finally {
+        edition.disabled = false;
+      }
+    };
+  }, () => {});
   // Only matters when the site is on and automatic opening is on.
   const showSiteAuto = () => { $('site-auto').disabled = !($('site-on').checked && $('auto').checked); };
   showSiteAuto();

@@ -190,3 +190,10 @@ Version 2.0.5 (Orion test build)
   or redirects within the same tab.
 - Waits briefly for a hidden article tab to return before attempting the
   handoff. Hiding the tab before a jump no longer starts the cooldown.
+
+Version 2.0.6 (Orion test build)
+- Starts the mobile cooldown when an Apple News handoff is sent, including
+  when the user taps the page button. A page referred back from apple.news
+  stays open for reading or a manual tap.
+- Adds an Apple News edition selector in the popup so users can choose
+  their storefront when the browser language suggests a different one.

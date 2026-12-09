@@ -11,7 +11,7 @@
   if (window.top !== window) return;
 
   const scriptStarted = Date.now();
-  const VERSION = '2.0.5'; // written into each part, so a stale copy of one part shows up
+  const VERSION = '2.0.6'; // written into each part, so a stale copy of one part shows up
   const touchDevice = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 0;
 
   /* A line for the log shown in the popup: what this page did and when, to trace a jump that fails. */
@@ -19,6 +19,10 @@
     const at = new Date().toTimeString().slice(0, 8);
     const line = `${at} v${VERSION} ${location.hostname.replace(/^www\./, '')} +${Date.now() - scriptStarted}ms ${document.readyState} ${text}`;
     browser.runtime.sendMessage({ action: 'log', line }).catch(() => {});
+  }
+
+  function recordHandoff(url) {
+    return browser.runtime.sendMessage({ action: 'opened', url, pageStarted: scriptStarted }).catch(() => {});
   }
 
   /*
@@ -50,20 +54,18 @@
       const target = `https://apple.news/${id}#openinnews`;
       const article = pageKey(requestedUrl, true);
       const waitUntil = Date.now() + 15000;
-      // Tell the background script once News has come up, so this article isn't opened again on a
-      // reload. A page that is being replaced also goes hidden, so that doesn't count.
       let leaving = false;
       let waitingForTab = false;
+      let dispatching = false;
       addEventListener('pagehide', () => { leaving = true; });
       const samePage = () => !leaving && pageKey(location.href, true) === article;
       const confirm = () => {
         if (!document.hidden || !samePage()) return;
         document.removeEventListener('visibilitychange', confirm);
-        log('page hidden: News came up');
-        browser.runtime.sendMessage({ action: 'opened', url: requestedUrl, pageStarted: scriptStarted }).catch(() => {});
+        log('page hidden after sending the News link');
       };
-      const jump = () => {
-        if (!samePage() || Date.now() >= waitUntil) return;
+      const jump = async () => {
+        if (dispatching || !samePage() || Date.now() >= waitUntil) return;
         if (document.hidden) {
           if (!waitingForTab) {
             waitingForTab = true;
@@ -74,6 +76,12 @@
           return;
         }
         document.removeEventListener('visibilitychange', jump);
+        dispatching = true;
+        // Give storage a moment to record the handoff before navigation tears down this page.
+        let timer;
+        await Promise.race([recordHandoff(requestedUrl), new Promise((done) => { timer = setTimeout(done, 120); })]);
+        clearTimeout(timer);
+        if (!samePage() || document.hidden) return;
         document.addEventListener('visibilitychange', confirm);
         setTimeout(() => document.removeEventListener('visibilitychange', confirm), 9000);
         log('jump: Apple link');
@@ -187,6 +195,7 @@
    * Whichever finds the article first shows the button and opens News.
    */
   const pageUrl = location.href;
+  const fromApple = touchDevice && /^https:\/\/apple\.news(?:[/?#]|$)/i.test(document.referrer);
   const wrapper = pageKey(pageUrl) !== location.origin + location.pathname;
   const namedInAddress = wrapper || /\/news-story\/[0-9a-f]{20,}\/?$/i.test(pageKey(pageUrl));
   let shown = false;
@@ -196,7 +205,9 @@
   function ask(fast) {
     const title = fast || namedInAddress ? '' : document.querySelector('meta[property="og:title"]')?.content ||
       document.querySelector('article h1, main h1, h1')?.textContent || document.title;
-    return browser.runtime.sendMessage({ action: 'checkPage', url: pageUrl, title, fast, touch: touchDevice, pageStarted: scriptStarted }).then((result) => {
+    return browser.runtime.sendMessage({
+      action: 'checkPage', url: pageUrl, title, fast, touch: touchDevice, pageStarted: scriptStarted, fromApple
+    }).then((result) => {
       if (!result?.id || pageKey(location.href) !== pageKey(pageUrl)) return false;
       if (!shown) { shown = true; showPill(result.id); }
       log(`${fast ? 'quick' : 'full'} check found ${result.id}, ${result.openNow ? 'open now' : result.why}${jumped ? ' (already jumping)' : ''}`);
@@ -256,7 +267,10 @@
         openArticle(id);
       });
     }
-    if (touchDevice) root.querySelector('a').addEventListener('click', () => log('button tapped'));
+    if (touchDevice) root.querySelector('a').addEventListener('click', () => {
+      log('button tapped');
+      recordHandoff(location.href);
+    });
     root.querySelector('button').addEventListener('click', () => host.remove());
     document.documentElement.appendChild(host);
   }

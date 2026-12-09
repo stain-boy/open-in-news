@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Open in News+",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "description": "Opens paywalled publisher articles in the Apple News app.",
   "icons": {
     "48": "icons/48.png",

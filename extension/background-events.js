@@ -41,8 +41,13 @@ async function showSettings(tab, { oneClick = false } = {}) {
 // Only fires on a tab whose popup checkPage removed.
 browser.action.onClicked.addListener(async (tab) => {
   // The site may have been turned off since checkPage.
-  const id = await siteIsOn(tab.url).catch(() => false) && await lookup(tab.url);
-  if (id) return openInTab(tab, id);
+  if (await siteIsOn(tab.url).catch(() => false)) {
+    const storefront = await selectedStorefront();
+    const id = wantsDailyMailAustralia(tab.url, storefront)
+      ? (await lookupWithRelay(tab.url, tab.title, await willCheck(tab.url), storefront)).id
+      : await lookup(tab.url, storefront);
+    if (id) return openInTab(tab, id);
+  }
   // The site is off, or the article can't be found now (lookup failed, or the page changed).
   return showSettings(tab);
 });

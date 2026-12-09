@@ -17,10 +17,12 @@
 
 const OWL_BASE = 'https://news-assets.apple.com/owl-bucket-groups/';
 const OWL_STOREFRONTS = { AU: '143460', CA: '143455', GB: '143444', US: '143441' };
+const OWL_EDITION_SETTING = 'appleNewsEdition';
 
-function owlStorefront() {
+function owlStorefront(preference) {
+  if (Object.hasOwn(OWL_STOREFRONTS, preference)) return OWL_STOREFRONTS[preference];
   const region = /-([a-z]{2})$/i.exec(globalThis.navigator?.language ?? '')?.[1];
-  return region ? OWL_STOREFRONTS[region.toUpperCase()] : undefined;
+  return (region && OWL_STOREFRONTS[region.toUpperCase()]) || null;
 }
 
 /*
@@ -200,7 +202,7 @@ async function owlLookupRanged(path, hash, storefront) {
 let owlLastLookup = null;
 
 /* Returns the Apple News article ID for a web URL, or null if News has none. */
-async function owlResolve(url, { ranged = true } = {}) {
+async function owlResolve(url, { ranged = true, storefront = owlStorefront() } = {}) {
   const canonical = owlCanonicalize(url);
   if (!canonical) return null;
 
@@ -213,7 +215,6 @@ async function owlResolve(url, { ranged = true } = {}) {
   bucket %= BigInt(bucketCount);
 
   const path = `${group}/index/${bucket}`;
-  const storefront = owlStorefront();
   const started = Date.now();
   let id;
   try {

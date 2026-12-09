@@ -1,8 +1,8 @@
 # Chrome Web Store submission
 
-## Orion 2.0.5 test build
+## Orion 2.0.6 test build
 
-[Download the test ZIP](OpenInNews-2.0.5-chrome-store.zip). Extract it and use
+[Download the test ZIP](OpenInNews-2.0.6-chrome-store.zip). Extract it and use
 **Install from File** in Orion to select the folder containing
 `manifest.json`. Disable the other copy of Open in News+ while testing.
 
@@ -12,14 +12,16 @@ On iPhone or iPad, dismiss the popup and tap **Open in News** on the article
 page. If the page button cannot be shown, the popup displays the Apple News
 link. Automatic opening still depends on the background process.
 
-For the Daily Mail edition test, set the browser language to English
-(Australia) and enable **Use on this site** and **Search relay**. The
+For the Daily Mail edition test, choose **Apple News edition → Australia**
+in the popup and enable **Use on this site** and **Search relay**. The
 extension gives the relay up to eight seconds to find a matching Daily Mail
 Australia record before using the existing lookup.
 
 On enabled sites with automatic opening on, the extension can resume once
 if a page reloads into the same article within 15 seconds. If the tab was
 hidden before the jump, it waits briefly for the tab to return.
+After the extension sends an Apple News link, the article enters the
+15-minute auto-open cooldown. You can still use the page button.
 
 ## Store materials
 

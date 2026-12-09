@@ -13,14 +13,20 @@ const APP_ID = 'org.ajdn.AutoOpenInNews';
 let useNativeApp = false;
 
 async function settings() {
-  const stored = await browser.storage.local.get(['sites', 'auto', 'opened', 'manual', 'stamps']);
+  const stored = await browser.storage.local.get(['sites', 'auto', 'opened', 'manual', 'stamps', OWL_EDITION_SETTING]);
   return {
     sites: stored.sites ?? Object.fromEntries(self.SEED_SITES.map((s) => [s, true])),
     auto: stored.auto ?? true,
     opened: stored.opened ?? {},
     manual: stored.manual ?? {}, // site -> true: show the pill, never open News by itself
-    stamps: stored.stamps ?? {} // setting key (see sync.js) -> when it last changed here
+    stamps: stored.stamps ?? {}, // setting key (see sync.js) -> when it last changed here
+    storefront: owlStorefront(stored[OWL_EDITION_SETTING])
   };
+}
+
+async function selectedStorefront() {
+  const stored = await browser.storage.local.get(OWL_EDITION_SETTING);
+  return owlStorefront(stored[OWL_EDITION_SETTING]);
 }
 
 /* The configured site that covers this host: itself or its nearest parent. */
@@ -102,7 +108,7 @@ async function nativeLookup(url) {
   return typeof reply?.found === 'boolean' ? reply : null;
 }
 
-async function resolve(url) {
+async function resolve(url, storefront) {
   const started = Date.now();
   const native = await nativeLookup(url);
   let id, report;
@@ -110,7 +116,7 @@ async function resolve(url) {
     id = native.found ? native.id : null;
     report = { ranged: native.ranged, native: true, newsHeaders: native.newsHeaders === true, ms: Date.now() - started };
   } else {
-    id = await owlResolve(url).catch(() => undefined);
+    id = await owlResolve(url, { storefront }).catch(() => undefined);
     report = { ...owlLastLookup, native: false, ms: Date.now() - started };
   }
   // Start a direct channel lookup on a miss while the sister-masthead lookups
@@ -122,7 +128,7 @@ async function resolve(url) {
   if (id === null) {
     const alts = alternatives(url);
     for (let i = 0; i < alts.length && !id; i += 4) {
-      const ids = await Promise.all(alts.slice(i, i + 4).map((u) => owlResolve(u).catch(() => null)));
+      const ids = await Promise.all(alts.slice(i, i + 4).map((u) => owlResolve(u, { storefront }).catch(() => null)));
       id = ids.find((x) => x) ?? null;
     }
   }
@@ -142,13 +148,15 @@ async function resolve(url) {
 }
 
 /* Channel selections change. Expire misses and retry failed lookups on the next visit. */
-function lookup(url) {
+async function lookup(url, storefront) {
   url = articleURL(url);
-  const cached = lookups.get(url);
+  if (storefront === undefined) storefront = await selectedStorefront();
+  const key = JSON.stringify([url, storefront]);
+  const cached = lookups.get(key);
   if (cached && cached.expires > Date.now()) return cached.promise;
-  const entry = { promise: resolve(url), expires: Infinity };
-  lookups.set(url, entry);
-  const discard = () => { if (lookups.get(url) === entry) lookups.delete(url); };
+  const entry = { promise: resolve(url, storefront), expires: Infinity };
+  lookups.set(key, entry);
+  const discard = () => { if (lookups.get(key) === entry) lookups.delete(key); };
   entry.promise.then((id) => {
     if (id === undefined) discard();
     else if (id === null) entry.expires = Date.now() + CHANNEL_CACHE_MS;
@@ -158,8 +166,8 @@ function lookup(url) {
 
 const relayLookups = new Map();
 
-function wantsDailyMailAustralia(rawUrl) {
-  return owlStorefront() === '143460' && isDailyMailArticle(new URL(articleURL(rawUrl)));
+function wantsDailyMailAustralia(rawUrl, storefront) {
+  return storefront === '143460' && isDailyMailArticle(new URL(articleURL(rawUrl)));
 }
 
 function relayInput(rawUrl, title) {
@@ -222,15 +230,16 @@ function firstFound(results) {
  * gives the quick lookups their head start, as a background page's timers can
  * be held back while no extension window is open.
  */
-async function lookupWithRelay(rawUrl, title, useRelay) {
-  const regional = wantsDailyMailAustralia(rawUrl);
+async function lookupWithRelay(rawUrl, title, useRelay, storefront) {
+  if (storefront === undefined) storefront = await selectedStorefront();
+  const regional = wantsDailyMailAustralia(rawUrl, storefront);
   const articleKey = stageKey(rawUrl);
   const foundKey = regional ? 'AU:' + articleKey : articleKey;
   const known = () => relayFound.get(foundKey);
   const started = Date.now();
   const took = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
   note(rawUrl, 'index', 'asked');
-  const quick = lookup(rawUrl);
+  const quick = lookup(rawUrl, storefront);
   quick.then((id) => note(rawUrl, 'index', `${id ? 'found' : id === null ? 'none' : 'failed'} ${took()}`),
     () => note(rawUrl, 'index', `failed ${took()}`));
   if (!useRelay) {
@@ -383,10 +392,10 @@ function pendingHandoff(tabId) {
   pendingHandoffs.delete(tabId);
 }
 
-async function checkPage(urlString, tabId, title, fast, touch, pageStarted) {
+async function checkPage(urlString, tabId, title, fast, touch, pageStarted, fromApple = false) {
   const url = new URL(articleURL(urlString));
   const initial = await settings();
-  const { sites } = initial;
+  const { sites, storefront } = initial;
   const site = siteFor(url.hostname, sites);
   noteActivity(site && sites[site] ? site : null).catch(() => {});
   if (site && sites[site]) channelWarm(url.href); // front pages too, so featured stories are remembered
@@ -396,13 +405,13 @@ async function checkPage(urlString, tabId, title, fast, touch, pageStarted) {
   const trackHandoff = touch && Number.isInteger(tabId) && Number.isFinite(pageStarted);
   const articleKey = trackHandoff ? handoffKey(url) : null;
   const pending = trackHandoff ? pendingHandoff(tabId) : null;
-  const waiting = pending?.key === articleKey && pending.pageStarted <= pageStarted &&
-    autoOpens(initial, site);
+  const waiting = pending?.key === articleKey && pending.storefront === storefront &&
+    pending.pageStarted <= pageStarted && autoOpens(initial, site) && !fromApple;
   // The relay is asked for any page on a site that is turned on; whether News then opens by itself is decided below.
   const useRelay = !fast;
   // Give the full check a chance to find the Australian edition before opening a global match.
-  if (!waiting && fast && wantsDailyMailAustralia(urlString) && await relayConfig()) return null;
-  const { id } = waiting ? pending : await lookupWithRelay(urlString, title, useRelay);
+  if (!waiting && fast && wantsDailyMailAustralia(urlString, storefront) && await relayConfig()) return null;
+  const { id } = waiting ? pending : await lookupWithRelay(urlString, title, useRelay, storefront);
   // Not awaited: the page is waiting for this answer.
   if (id === null) stillOn(tabId, urlString).then((on) => on && setTabIcon(tabId, null)).catch(() => {});
   if (!id) return null;
@@ -413,16 +422,19 @@ async function checkPage(urlString, tabId, title, fast, touch, pageStarted) {
   const now = Date.now();
   const automatic = autoOpens(current, site);
   const lastOpened = Math.max(opened[key] ?? 0, touch ? (opened['mobile:' + handoffPath(url)] ?? 0) : 0);
-  let openNow = automatic && (now - lastOpened >= COOLDOWN_MS);
+  let openNow = automatic && !fromApple && (now - lastOpened >= COOLDOWN_MS);
   let retry = false;
-  let interruption = '';
+  let interruption = fromApple ? 'returned from Apple News' : '';
   if (openNow && trackHandoff) {
     const latest = pendingHandoff(tabId);
-    if (latest?.pageStarted > pageStarted) {
+    if (latest?.key === articleKey && latest.dispatched) {
+      openNow = false;
+      interruption = 'recently sent to News';
+    } else if (latest?.pageStarted > pageStarted) {
       openNow = false;
       interruption = 'the page changed';
-    } else if (latest?.key !== articleKey) {
-      pendingHandoffs.set(tabId, { key: articleKey, id, pageStarted, expires: now + HANDOFF_RETRY_MS, retried: false });
+    } else if (latest?.key !== articleKey || latest.storefront !== storefront) {
+      pendingHandoffs.set(tabId, { key: articleKey, id, storefront, pageStarted, expires: now + HANDOFF_RETRY_MS, retried: false });
     } else if (latest.pageStarted < pageStarted) {
       if (latest.retried) {
         openNow = false;
@@ -437,25 +449,23 @@ async function checkPage(urlString, tabId, title, fast, touch, pageStarted) {
   }
   // Not opening by itself: the toolbar button opens the article in one click.
   if (!automatic) stillOn(tabId, urlString).then((on) => on && setTabPopup(tabId, false)).catch(() => {});
-  // On iPhone and iPad the browser may refuse the jump, so the page reports it (markOpened) once News has come up.
+  // On mobile the content script records the cooldown when it sends the handoff.
   if (openNow && !touch) await markOpened(urlString);
   const why = openNow ? '' : interruption ||
-    (!current.auto ? 'automatic opening is off' : !automatic ? 'this site is set to button only' : 'opened in the last 15 min');
+    (!current.auto ? 'automatic opening is off' : !automatic ? 'this site is set to button only' : 'recently sent to News');
   return { id, openNow, why, retry };
 }
 
-/* Starts the cooldown for this article: it won't open by itself again for a while. */
+/* Start the cooldown when handing this article to News, whether or not iOS accepts it. */
 async function markOpened(urlString, tabId, pageStarted) {
   const url = new URL(articleURL(urlString));
   const pending = pendingHandoff(tabId);
+  if (pending?.key === handoffKey(url) && pending.pageStarted === pageStarted) pending.dispatched = true;
   const { opened } = await settings();
   const now = Date.now();
   const recent = Object.fromEntries(Object.entries(opened).filter(([, t]) => now - t < COOLDOWN_MS));
   recent[url.origin + url.pathname] = now;
-  if (pending?.key === handoffKey(url) && pending.pageStarted === pageStarted) {
-    recent['mobile:' + handoffPath(url)] = now;
-    if (pendingHandoffs.get(tabId) === pending) pendingHandoffs.delete(tabId);
-  }
+  if (Number.isFinite(pageStarted)) recent['mobile:' + handoffPath(url)] = now;
   await browser.storage.local.set({ opened: recent });
 }
 
@@ -511,11 +521,11 @@ async function setAuto(on) {
 }
 
 const handlers = {
-  checkPage: (m, sender) => checkPage(m.url, sender.tab?.id, m.title, m.fast === true, m.touch === true, m.pageStarted),
+  checkPage: (m, sender) => checkPage(m.url, sender.tab?.id, m.title, m.fast === true, m.touch === true, m.pageStarted, m.fromApple === true),
   opened: (m, sender) => markOpened(m.url, sender.tab?.id, m.pageStarted),
   stage: (m) => stageOf(m.url),
   log: (m) => addLog(m.line),
-  version: () => '2.0.5',
+  version: () => '2.0.6',
   getLog: () => readLog(),
   clearLog: () => { logLines = []; return browser.storage.local.set({ log: [] }); },
   willCheck: (m) => willCheck(m.url),
