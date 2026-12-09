@@ -68,7 +68,7 @@ $('clear-log').onclick = async () => {
 };
 
 /* The version each part of the extension is running: they should all match. */
-const POPUP_VERSION = '2.0.3';
+const POPUP_VERSION = '2.0.4';
 async function showVersions(tab) {
   const part = async (request) => {
     try {

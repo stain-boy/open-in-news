@@ -176,6 +176,11 @@ Version 2.0.2 (Orion test build)
   then tap the button on the article page. If the page script cannot show that
   button, the popup displays the Apple News link.
 
-Version 2.0.3 (Orion test build)
-- For Australian browser locales, use the verified Daily Mail Australia
-  edition of the Brisbane paramedic story.
+Version 2.0.4 (Orion test build)
+- Replaces the single-story test override. The public index prefers the
+  browser's storefront when the index lists a matching edition.
+- On Australian browser locales, an enabled relay can look for Daily Mail
+  Australia's edition of a matching article. The extension keeps the
+  original lookup as a fallback when it cannot verify a local edition.
+- Recognises Daily Mail articles by the story number before the slug, so
+  short headlines can also open automatically when the site is enabled.

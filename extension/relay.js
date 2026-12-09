@@ -18,12 +18,12 @@ function relayAddress(value) {
   return { base: url.href.replace(/\/+$/, ''), pattern: url.protocol + '//' + url.hostname + '/*' };
 }
 
-async function relayRequest(config, endpoint, payload) {
+async function relayRequest(config, endpoint, payload, timeoutMs = 27000) {
   const { base } = relayAddress(config.base);
   const headers = { 'Content-Type': 'application/json' };
   if (config.token) headers.Authorization = 'Bearer ' + config.token;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 27000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(base + endpoint, {
       method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store',

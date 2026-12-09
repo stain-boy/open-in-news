@@ -11,7 +11,7 @@
   if (window.top !== window) return;
 
   const scriptStarted = Date.now();
-  const VERSION = '2.0.3'; // written into each part, so a stale copy of one part shows up
+  const VERSION = '2.0.4'; // written into each part, so a stale copy of one part shows up
   const touchDevice = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 0;
 
   /* A line for the log shown in the popup: what this page did and when, to trace a jump that fails. */

@@ -80,9 +80,13 @@ function alternatives(url) {
 function hasArticleSlug(url) {
   const last = url.pathname.split('/').filter(Boolean).pop() ?? '';
   // News Corp Australia articles end in /news-story/<long hex id>.
-  return (last.match(/-/g) ?? []).length >= 3 || /\d{6,}/.test(last) || /^[0-9a-f]{20,}$/i.test(last);
+  return (last.match(/-/g) ?? []).length >= 3 || /\d{6,}/.test(last) || /^[0-9a-f]{20,}$/i.test(last) ||
+    isDailyMailArticle(url);
 }
 
+function isDailyMailArticle(url) {
+  return /^(?:www\.)?dailymail\.com$/i.test(url.hostname) && /\/article-\d+\/[^/]+\.html\/?$/i.test(url.pathname);
+}
 const lookups = new Map(); // url -> in-flight lookup or recently cached result
 
 /*
@@ -138,12 +142,6 @@ async function resolve(url) {
 /* Channel selections change. Expire misses and retry failed lookups on the next visit. */
 function lookup(url) {
   url = articleURL(url);
-  // Apple indexes this Daily Mail URL under its US edition. The separately
-  // verified Australian edition uses the same publisher path.
-  if (/-AU$/i.test(globalThis.navigator?.language ?? '') &&
-      /^https?:\/\/(?:www\.)?dailymail\.com\/news\/article-16354881\/pregnancy-brisbane\.html\/?(?:[?#]|$)/i.test(url)) {
-    return Promise.resolve('AvPzXom8qRoylLn7T3on0QQ');
-  }
   const cached = lookups.get(url);
   if (cached && cached.expires > Date.now()) return cached.promise;
   const entry = { promise: resolve(url), expires: Infinity };
@@ -157,6 +155,10 @@ function lookup(url) {
 }
 
 const relayLookups = new Map();
+
+function wantsDailyMailAustralia(rawUrl) {
+  return owlStorefront() === '143460' && isDailyMailArticle(new URL(articleURL(rawUrl)));
+}
 
 function relayInput(rawUrl, title) {
   const url = new URL(articleURL(rawUrl));
@@ -219,7 +221,10 @@ function firstFound(results) {
  * be held back while no extension window is open.
  */
 async function lookupWithRelay(rawUrl, title, useRelay) {
-  const known = () => relayFound.get(articleURL(rawUrl).split(/[?#]/)[0]);
+  const regional = wantsDailyMailAustralia(rawUrl);
+  const articleKey = stageKey(rawUrl);
+  const foundKey = regional ? 'AU:' + articleKey : articleKey;
+  const known = () => relayFound.get(foundKey);
   const started = Date.now();
   const took = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
   note(rawUrl, 'index', 'asked');
@@ -235,16 +240,31 @@ async function lookupWithRelay(rawUrl, title, useRelay) {
   if (!config) return { id: await quick };
   const input = relayInput(rawUrl, title);
   if (!input) return { id: await quick, relay: 'No usable headline on this page.' };
+  // The relay searches Australia's storefront. The Daily Mail puts its
+  // storefront in the publisher URL, so supply the edition marker after
+  // removing the page's original query and tracking parameters.
+  if (regional) input.url += '?ITO=applenews-au';
   const key = JSON.stringify([config.base, config.token, input.url]);
   if (!relayLookups.has(key)) {
     note(rawUrl, 'relay', 'asked');
-    const pending = relayRequest(config, '/resolve', input).then((response) => {
+    const pending = relayRequest(config, '/resolve', input, regional ? 8000 : undefined).then((response) => {
       const match = response?.status === 'found' && RELAY_ARTICLE.exec(response.appleNewsUrl ?? '');
       if (match) {
+        if (regional) {
+          const expected = new URL(input.url);
+          const actual = new URL(response.publisherUrl);
+          if (actual.hostname.replace(/^www\./, '') !== expected.hostname.replace(/^www\./, '') ||
+              actual.pathname.replace(/\/$/, '') !== expected.pathname.replace(/\/$/, '') ||
+              actual.searchParams.get('ITO') !== 'applenews-au') {
+            throw new Error('No verified Daily Mail Australia edition was returned.');
+          }
+        }
         note(rawUrl, 'relay', `found ${took()}`);
-        relayFound.set(input.url, match[1]);
-        // Keep it with the saved links, so next time the quick lookup finds it without the relay.
-        channelLookup.importArchive([[match[1], input.url, null]]).then(() => lookups.clear()).catch(() => {});
+        relayFound.set(regional ? foundKey : input.url, match[1]);
+        if (!regional) {
+          // The general archive has no storefront field. Only save unscoped matches there.
+          channelLookup.importArchive([[match[1], input.url, null]]).then(() => lookups.clear()).catch(() => {});
+        }
         return { id: match[1] };
       }
       if (response?.status === 'not_found') {
@@ -260,6 +280,12 @@ async function lookupWithRelay(rawUrl, title, useRelay) {
     pending.finally(() => relayLookups.delete(key));
   }
   const relay = relayLookups.get(key);
+  if (regional) {
+    const local = await relay;
+    if (local.id) return local;
+    const id = await quick;
+    return id ? { id } : local;
+  }
   return await firstFound([quick.then((id) => ({ id })), relay]) ?? relay;
 }
 
@@ -348,6 +374,8 @@ async function checkPage(urlString, tabId, title, fast, touch) {
   const key = url.origin + url.pathname;
   // The relay is asked for any page on a site that is turned on; whether News then opens by itself is decided below.
   const useRelay = !fast;
+  // Give the full check a chance to find the Australian edition before opening a global match.
+  if (fast && wantsDailyMailAustralia(urlString) && await relayConfig()) return null;
   const { id } = await lookupWithRelay(urlString, title, useRelay);
   // Not awaited: the page is waiting for this answer.
   if (id === null) stillOn(tabId, urlString).then((on) => on && setTabIcon(tabId, null)).catch(() => {});
@@ -432,7 +460,7 @@ const handlers = {
   opened: (m) => markOpened(m.url),
   stage: (m) => stageOf(m.url),
   log: (m) => addLog(m.line),
-  version: () => '2.0.3',
+  version: () => '2.0.4',
   getLog: () => readLog(),
   clearLog: () => { logLines = []; return browser.storage.local.set({ log: [] }); },
   willCheck: (m) => willCheck(m.url),

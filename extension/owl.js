@@ -16,6 +16,12 @@
  */
 
 const OWL_BASE = 'https://news-assets.apple.com/owl-bucket-groups/';
+const OWL_STOREFRONTS = { AU: '143460', CA: '143455', GB: '143444', US: '143441' };
+
+function owlStorefront() {
+  const region = /-([a-z]{2})$/i.exec(globalThis.navigator?.language ?? '')?.[1];
+  return region ? OWL_STOREFRONTS[region.toUpperCase()] : undefined;
+}
 
 /*
  * Mirrors NBURLCanonicalizer: lowercase scheme and host, drop the query and
@@ -81,18 +87,26 @@ function owlCompare(a, b) {
   return 0;
 }
 
-/* The article ID in an index entry ({ 1: hash, 2: { 1: articleID, 2: storefront } }). */
-function owlEntryID(entry) {
-  const e = Object.fromEntries(protoFields(entry));
-  return new TextDecoder().decode(Object.fromEntries(protoFields(e[2]))[1]);
+/* Field 2 can repeat for storefront-specific versions of one URL. */
+function owlEntryID(entry, storefront) {
+  const decoder = new TextDecoder();
+  let fallback = null;
+  for (const [field, bytes] of protoFields(entry)) {
+    if (field !== 2) continue;
+    const article = Object.fromEntries(protoFields(bytes));
+    const id = decoder.decode(article[1]);
+    if (storefront && decoder.decode(article[2]) === storefront) return id;
+    fallback = id;
+  }
+  return fallback;
 }
 
 /* Downloads the whole bucket file (~530 KB) and scans it. */
-async function owlLookupFull(path, hash) {
+async function owlLookupFull(path, hash, storefront) {
   for (const [field, entry] of protoFields(await owlFetch(path))) {
     if (field !== 2) continue;
     const e = Object.fromEntries(protoFields(entry));
-    if (e[1].length === hash.length && owlCompare(e[1], hash) === 0) return owlEntryID(entry);
+    if (e[1].length === hash.length && owlCompare(e[1], hash) === 0) return owlEntryID(entry, storefront);
   }
   return null;
 }
@@ -153,7 +167,7 @@ function owlSliceEntries(bytes, hashLength) {
   return entries;
 }
 
-async function owlLookupRanged(path, hash) {
+async function owlLookupRanged(path, hash, storefront) {
   const share = (hash[0] * 2 ** 24 + hash[1] * 2 ** 16 + hash[2] * 2 ** 8 + hash[3]) / 2 ** 32;
   let start = Math.max(0, Math.round(share * owlSizeGuess - OWL_WINDOW / 2));
   let end = start + OWL_WINDOW - 1;
@@ -176,7 +190,7 @@ async function owlLookupRanged(path, hash) {
       end = start + OWL_WINDOW - 1;
     } else {
       const match = entries.find((e) => owlCompare(e.hash, hash) === 0);
-      return match ? owlEntryID(match.entry) : null;
+      return match ? owlEntryID(match.entry, storefront) : null;
     }
   }
   throw new Error('range lookup did not converge'); // owlResolve falls back to the whole file
@@ -199,16 +213,17 @@ async function owlResolve(url, { ranged = true } = {}) {
   bucket %= BigInt(bucketCount);
 
   const path = `${group}/index/${bucket}`;
+  const storefront = owlStorefront();
   const started = Date.now();
   let id;
   try {
     if (!ranged) throw new Error('ranged lookups off');
-    id = await owlLookupRanged(path, hash);
+    id = await owlLookupRanged(path, hash, storefront);
   } catch {
     // The CDN rejects CORS preflights, so a browser that preflights Range
     // requests can only use the whole file.
     ranged = false;
-    id = await owlLookupFull(path, hash);
+    id = await owlLookupFull(path, hash, storefront);
   }
   owlLastLookup = { ranged, ms: Date.now() - started };
   return id;
