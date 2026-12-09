@@ -1,14 +1,14 @@
 /*
- * Decides whether a page should open in News, using Apple's URL index and
- * channel selections. A page is only looked up on sites you have turned on.
+ * Shared settings and article lookups. The popup can use these directly
+ * when browser messaging to the background process is unavailable.
  */
 
 const COOLDOWN_MS = 15 * 60 * 1000; // don't auto-open the same URL twice in this window
 const SYNC_INTERVAL_MS = 10 * 60 * 1000; // report activity to the app at most this often
 const APP_ID = 'org.ajdn.AutoOpenInNews';
 
-// Safari extensions come with a native handler; Chrome's has none.
-const IS_SAFARI = browser.runtime.getURL('').startsWith('safari-web-extension:');
+// Native messaging is set up by the background entry point. The popup uses local storage and lookups.
+let useNativeApp = false;
 
 async function settings() {
   const stored = await browser.storage.local.get(['sites', 'auto', 'opened', 'manual', 'stamps']);
@@ -91,7 +91,7 @@ const lookups = new Map(); // url -> in-flight lookup or recently cached result
  * covers Chrome, and Safari if the native lookup fails.
  */
 async function nativeLookup(url) {
-  if (!IS_SAFARI) return null;
+  if (!useNativeApp) return null;
   const reply = await browser.runtime.sendNativeMessage(APP_ID, { action: 'resolve', url }).catch(() => null);
   return typeof reply?.found === 'boolean' ? reply : null;
 }
@@ -262,7 +262,7 @@ async function lookupWithRelay(rawUrl, title, useRelay) {
  * doesn't expose to it. Each report replaces the last one.
  */
 async function syncToApp() {
-  if (!IS_SAFARI) return;
+  if (!useNativeApp) return;
   const current = await settings();
   const { sites, auto } = current;
   const { seen = {}, active = 0, lastLookup = null } = await browser.storage.local.get(['seen', 'active', 'lastLookup']);
@@ -281,7 +281,7 @@ async function adoptFromApp(reply) {
 }
 
 async function pullFromApp() {
-  if (!IS_SAFARI) return;
+  if (!useNativeApp) return;
   const entries = settingsEntries(await settings());
   await adoptFromApp(await browser.runtime.sendNativeMessage(APP_ID, { action: 'pull', entries }).catch(() => null));
 }
@@ -395,7 +395,7 @@ async function opensOnClick(urlString) {
 
 /* Opens News from the native handler, which only does so on the Mac. */
 async function openArticle(id) {
-  if (!IS_SAFARI) return { opened: false };
+  if (!useNativeApp) return { opened: false };
   const reply = await browser.runtime.sendNativeMessage(APP_ID, { action: 'open', id }).catch(() => null);
   return { opened: reply?.opened === true };
 }
@@ -426,7 +426,7 @@ const handlers = {
   opened: (m) => markOpened(m.url),
   stage: (m) => stageOf(m.url),
   log: (m) => addLog(m.line),
-  version: () => '2.0.1',
+  version: () => '2.0.2',
   getLog: () => readLog(),
   clearLog: () => { logLines = []; return browser.storage.local.set({ log: [] }); },
   willCheck: (m) => willCheck(m.url),
@@ -443,62 +443,5 @@ const handlers = {
     const count = await channelLookup.importArchive(m.articles);
     if (count) lookups.clear();
     return { count };
-  },
-  popupShown: () => settingsShown(true)
+  }
 };
-
-// Callback style: Chrome ignores a promise returned from the listener.
-browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  const handler = handlers[message.action];
-  if (!handler) return false;
-  Promise.resolve(handler(message, sender)).then(sendResponse, (e) => sendResponse({ error: String(e) }));
-  return true;
-});
-
-// A new page starts with the normal icon and the popup; checkPage changes them.
-browser.tabs.onUpdated.addListener((tabId, change) => {
-  if (change.status !== 'loading') return;
-  setTabIcon(tabId, undefined).catch(() => {});
-  setTabPopup(tabId, true).catch(() => {});
-});
-
-/*
- * Shows the settings popup for a tab. If the popup doesn't report in shortly,
- * the settings open in a new tab instead. With `oneClick`, a one-click page
- * gets its popup removed again once the popup has shown.
- */
-const SETTINGS_WAIT_MS = 1500;
-let settingsShown = () => {};
-
-async function showSettings(tab, { oneClick = false } = {}) {
-  let resolve;
-  const shown = new Promise((r) => { resolve = settingsShown = r; });
-  setTimeout(() => resolve(false), SETTINGS_WAIT_MS);
-  // No await before openPopup: Safari may only open it straight from the click.
-  setTabPopup(tab.id, true).catch(() => {});
-  browser.action.openPopup().catch(() => resolve(false));
-  if (!(await shown)) await browser.tabs.create({ url: browser.runtime.getURL(`popup.html?tab=${tab.id}`) });
-  if (oneClick && await opensOnClick(tab.url).catch(() => false)) await setTabPopup(tab.id, false);
-}
-
-// Only fires on a tab whose popup checkPage removed.
-browser.action.onClicked.addListener(async (tab) => {
-  // The site may have been turned off since checkPage.
-  const id = await siteIsOn(tab.url).catch(() => false) && await lookup(tab.url);
-  if (id) return openInTab(tab, id);
-  // The site is off, or the article can't be found now (lookup failed, or the page changed).
-  return showSettings(tab);
-});
-
-// Safari passes no click modifiers, so the settings sit in the button's right-click
-// menu. iOS has no such menu.
-// Caught: in Chrome's service worker a throw here would stop the whole script loading.
-try {
-  browser.contextMenus?.removeAll().then(() =>
-    browser.contextMenus.create({ id: 'settings', title: 'Settings\u2026', contexts: ['action'] })).catch((e) => console.error('Settings menu:', e));
-  browser.contextMenus?.onClicked.addListener((info, tab) => {
-    if (info.menuItemId === 'settings' && tab) showSettings(tab, { oneClick: true });
-  });
-} catch (e) {
-  console.error('Settings menu:', e);
-}

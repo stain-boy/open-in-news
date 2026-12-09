@@ -1,5 +1,19 @@
 # Chrome Web Store submission
 
+## Orion 2.0.2 test build
+
+[Download the test ZIP](OpenInNews-2.0.2-chrome-store.zip). Extract it and use
+**Install from File** in Orion to select the folder containing
+`manifest.json`. Disable the other copy of Open in News+ while testing.
+
+Open a link in Orion from Facebook or Reddit, then open the extension popup.
+If it reports that the background did not respond, select **Open in News**.
+On iPhone or iPad, dismiss the popup and tap **Open in News** on the article
+page. If the page button cannot be shown, the popup displays the Apple News
+link. Automatic opening still depends on the background process.
+
+## Store materials
+
 [Listing and dashboard copy](listing.md) includes the description, permission
 justifications and reviewer instructions.
 

@@ -1,5 +1,38 @@
 const $ = (id) => document.getElementById(id);
 const send = async (action, fields = {}) => browser.runtime.sendMessage({ action, ...fields });
+let usePopupLookup = false;
+
+async function request(action, fields = {}) {
+  const reply = await (usePopupLookup ? handlers[action](fields) : send(action, fields));
+  if (reply?.error) throw new Error(reply.error);
+  return reply;
+}
+
+async function lookupArticle(article) {
+  if (!usePopupLookup) {
+    const reply = await request('lookup', article).catch(() => null);
+    if (reply) return reply;
+    usePopupLookup = true;
+  }
+  return request('lookup', article);
+}
+
+// An external link can leave Orion's background process unable to reply.
+async function waitForReply(sendRequest) {
+  let timer;
+  try {
+    return await Promise.race([sendRequest(), new Promise((resolve) => { timer = setTimeout(resolve, 1800); })]);
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function validSettings(settings) {
+  return typeof settings?.site === 'string' && typeof settings.on === 'boolean' &&
+    typeof settings.auto === 'boolean' && typeof settings.siteAuto === 'boolean';
+}
 
 $('relay').onclick = async () => {
   await browser.tabs.create({ url: browser.runtime.getURL('relay-settings.html') });
@@ -13,7 +46,11 @@ $('archive').onclick = async () => {
 
 $('show-log').onclick = async () => {
   $('log-box').hidden = false;
-  $('log').value = (await send('getLog')).join('\n') || 'Nothing logged yet.';
+  try {
+    $('log').value = (await request('getLog')).join('\n') || 'Nothing logged yet.';
+  } catch {
+    $('log').value = 'Could not load the log.';
+  }
   $('log').scrollTop = $('log').scrollHeight;
 };
 $('copy-log').onclick = async () => {
@@ -21,14 +58,21 @@ $('copy-log').onclick = async () => {
   try { await navigator.clipboard.writeText($('log').value); } catch { document.execCommand('copy'); }
   $('copy-log').textContent = 'Copied';
 };
-$('clear-log').onclick = async () => { await send('clearLog'); $('log').value = ''; };
+$('clear-log').onclick = async () => {
+  try {
+    await request('clearLog');
+    $('log').value = '';
+  } catch {
+    $('log').value = 'Could not clear the log.';
+  }
+};
 
 /* The version each part of the extension is running: they should all match. */
-const POPUP_VERSION = '2.0.1';
+const POPUP_VERSION = '2.0.2';
 async function showVersions(tab) {
   const part = async (request) => {
     try {
-      const version = await request();
+      const version = await waitForReply(request);
       return typeof version === 'string' ? version : 'none';
     } catch {
       return 'none';
@@ -39,7 +83,7 @@ async function showVersions(tab) {
     tab ? part(() => browser.tabs.sendMessage(tab.id, { action: 'version' })) : 'none'
   ]);
   if (background === 'none') {
-    $('versions').textContent = `Background did not respond (popup ${POPUP_VERSION}, page ${page}). Quit and reopen the browser.`;
+    $('versions').textContent = `Background did not respond (popup ${POPUP_VERSION}, page ${page}). Automatic opening may be unavailable.`;
     return;
   }
   // A page opened before the extension was installed has no page script yet: that isn't a mismatch.
@@ -62,12 +106,17 @@ async function showVersions(tab) {
     return;
   }
 
-  const settings = await send('siteStatus', { url: tab.url }).catch(() => null);
-  if (typeof settings?.site !== 'string' || typeof settings.on !== 'boolean' ||
-      typeof settings.auto !== 'boolean' || typeof settings.siteAuto !== 'boolean') {
+  const article = { url: tab.url, title: tab.title };
+  let settings = await waitForReply(() => send('siteStatus', article));
+  if (!validSettings(settings)) {
+    usePopupLookup = true;
+    settings = await request('siteStatus', article).catch(() => null);
+  }
+  if (!validSettings(settings)) {
     $('note').textContent = 'Could not load settings. Quit and reopen the browser.';
     return;
   }
+  if (usePopupLookup) $('note').textContent = 'Use Open in News to look up this article manually.';
   const { site, on, auto, siteAuto } = settings;
   $('site').textContent = site;
   $('site-on').checked = on;
@@ -80,14 +129,28 @@ async function showVersions(tab) {
   const showSiteAuto = () => { $('site-auto').disabled = !($('site-on').checked && $('auto').checked); };
   showSiteAuto();
 
-  $('site-on').onchange = (e) => { send('setSite', { site, on: e.target.checked }); showSiteAuto(); };
-  $('auto').onchange = (e) => { send('setAuto', { on: e.target.checked }); showSiteAuto(); };
-  $('site-auto').onchange = (e) => send('setSiteAuto', { site, on: e.target.checked });
+  const save = (action) => async ({ target }) => {
+    const on = target.checked;
+    target.disabled = true;
+    try {
+      await request(action, { site, on });
+    } catch {
+      target.checked = !on;
+      $('note').textContent = 'Could not save this setting.';
+    } finally {
+      target.disabled = false;
+      showSiteAuto();
+    }
+  };
+  $('site-on').onchange = save('setSite');
+  $('auto').onchange = save('setAuto');
+  $('site-auto').onchange = save('setSiteAuto');
 
   $('open').onclick = async () => {
     $('open').disabled = true;
     $('note').textContent = 'Looking it up\u2026';
-    const { id, relay, error } = await send('lookup', { url: tab.url, title: tab.title });
+    const { id, relay, error } = await lookupArticle(article)
+      .catch(() => ({ error: 'Could not complete the lookup. Try again shortly.' }));
     if (!id) {
       $('note').textContent = relay || error || (id === undefined ? 'Lookup incomplete. Try again shortly.' : 'No Apple News link found.');
       $('open').disabled = false;
@@ -97,14 +160,29 @@ async function showVersions(tab) {
     // so show that link here and on the page; a redirect just leaves applenewss: in the address bar.
     if (/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 0) {
       // A link inside this popup doesn't hand over either; the button on the page does.
-      await browser.tabs.sendMessage(tab.id, { action: 'showPill', id }).catch(() => {});
+      const shown = await waitForReply(() => browser.tabs.sendMessage(tab.id, { action: 'showPill', id }));
+      if (!shown) {
+        const link = document.createElement('a');
+        link.href = `https://apple.news/${encodeURIComponent(id)}`;
+        link.textContent = 'Open the Apple News link';
+        link.target = '_blank';
+        link.rel = 'noopener';
+        $('note').replaceChildren(link);
+        $('open').disabled = false;
+        return;
+      }
       $('note').textContent = 'Found. Close this and tap the red \u201cOpen in News\u201d button on the page.';
       $('open').disabled = false;
       setTimeout(() => window.close(), 1200);
       return;
     }
-    const { opened } = await send('open', { id });
-    if (!opened) await browser.tabs.update(tab.id, { url: `applenewss:///${id}` });
-    window.close();
+    try {
+      const { opened } = await request('open', { id });
+      if (!opened) await browser.tabs.update(tab.id, { url: `applenewss:///${id}` });
+      window.close();
+    } catch {
+      $('note').textContent = 'Could not open Apple News.';
+      $('open').disabled = false;
+    }
   };
 })();
