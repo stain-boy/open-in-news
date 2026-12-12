@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const send = async (action, fields = {}) => browser.runtime.sendMessage({ action, ...fields });
+const send = (action, fields = {}) => browser.runtime.sendMessage({ action, ...fields });
 
 $('relay').onclick = async () => {
   await browser.tabs.create({ url: browser.runtime.getURL('relay-settings.html') });
@@ -26,22 +26,9 @@ $('clear-log').onclick = async () => { await send('clearLog'); $('log').value = 
 /* The version each part of the extension is running: they should all match. */
 const POPUP_VERSION = '2.0.1';
 async function showVersions(tab) {
-  const part = async (request) => {
-    try {
-      const version = await request();
-      return typeof version === 'string' ? version : 'none';
-    } catch {
-      return 'none';
-    }
-  };
-  const [background, page] = await Promise.all([
-    part(() => send('version')),
-    tab ? part(() => browser.tabs.sendMessage(tab.id, { action: 'version' })) : 'none'
-  ]);
-  if (background === 'none') {
-    $('versions').textContent = `Background did not respond (popup ${POPUP_VERSION}, page ${page}). Quit and reopen the browser.`;
-    return;
-  }
+  const part = (p) => p.then((v) => (typeof v === 'string' ? v : 'none'), () => 'none');
+  const background = await part(send('version'));
+  const page = tab ? await part(browser.tabs.sendMessage(tab.id, { action: 'version' })) : 'none';
   // A page opened before the extension was installed has no page script yet: that isn't a mismatch.
   const same = background === POPUP_VERSION && (page === 'none' || page === POPUP_VERSION);
   $('versions').textContent = same ? `Version ${POPUP_VERSION}`
@@ -49,7 +36,7 @@ async function showVersions(tab) {
 }
 
 (async () => {
-  send('popupShown').catch(() => {});
+  send('popupShown');
   // Opened in a tab of its own (see showSettings), the page names the tab it is for.
   const forTab = new URLSearchParams(location.search).get('tab');
   // A closed tab leaves `tab` empty, which shows "Open a web page first."
@@ -62,20 +49,11 @@ async function showVersions(tab) {
     return;
   }
 
-  const settings = await send('siteStatus', { url: tab.url }).catch(() => null);
-  if (typeof settings?.site !== 'string' || typeof settings.on !== 'boolean' ||
-      typeof settings.auto !== 'boolean' || typeof settings.siteAuto !== 'boolean') {
-    $('note').textContent = 'Could not load settings. Quit and reopen the browser.';
-    return;
-  }
-  const { site, on, auto, siteAuto } = settings;
+  const { site, on, auto, siteAuto } = await send('siteStatus', { url: tab.url });
   $('site').textContent = site;
   $('site-on').checked = on;
   $('auto').checked = auto;
   $('site-auto').checked = siteAuto;
-  $('site-on').disabled = false;
-  $('auto').disabled = false;
-  $('open').disabled = false;
   // Only matters when the site is on and automatic opening is on.
   const showSiteAuto = () => { $('site-auto').disabled = !($('site-on').checked && $('auto').checked); };
   showSiteAuto();
