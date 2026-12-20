@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Resolve publisher URLs through Apple News search without an Apple account."""
+"""Resolve publisher URLs through the public Apple News link index and search."""
 
 import base64
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 import hashlib
 import hmac
 import html
+from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -16,13 +18,15 @@ import subprocess
 import threading
 import time
 from urllib.error import HTTPError
-from urllib.parse import parse_qs, parse_qsl, unquote, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qs, parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
 SEARCH_URL = "https://news-client-search.apple.com/v1/search"
 LOOKUP_URL = "https://api.apple-cloudkit.com/database/1/com.apple.news.public/production/public/records/lookup"
+PUBLIC_INDEX_URL = "https://news-assets.apple.com/owl-bucket-groups/"
 ARTICLE_ID = re.compile(r"A[A-Za-z0-9_-]{21}[AQgw]\Z")
 STORY_ID = re.compile(r"/news-story/([a-f0-9]{24,40})(?:/|$)", re.I)
+URL_UNRESERVED = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
 SIGNATURE_MESSAGE = "SIGNATURE-MESSAGE"
 STOP_WORDS = set("a an and are as at be been but by can for from has have how in into is it its of on or our s set t that the their this to was we what when where which who why will with would your".split())
 
@@ -45,6 +49,98 @@ def canonical_url(value):
     tracking = {"sourcecode", "memtype", "mode", "v21", "nk", "fbclid", "gclid"}
     query = sorted((k, v) for k, v in parse_qsl(parsed.query) if k.lower() not in tracking and not k.lower().startswith("utm_"))
     return urlunsplit(("https", host, unquote(parsed.path).rstrip("/"), urlencode(query), ""))
+
+
+def public_index_url(value):
+    """Use the same URL spelling as the browser extension's public index lookup."""
+    parsed = urlsplit(value)
+    path = re.sub(r"[^\x00-\x7f]", lambda match: quote(match[0]), parsed.path)
+
+    def normalize_escape(match):
+        character = chr(int(match[1], 16))
+        return character if character in URL_UNRESERVED else match[0].upper()
+
+    path = re.sub(r"%([a-fA-F0-9]{2})", normalize_escape, path).removesuffix("/")
+    return urlunsplit((parsed.scheme, parsed.netloc.lower(), path, "", ""))
+
+
+def read_varint(data, offset):
+    number = 0
+    for shift in range(0, 64, 7):
+        if offset >= len(data):
+            break
+        byte = data[offset]
+        offset += 1
+        number |= (byte & 0x7f) << shift
+        if byte < 0x80:
+            return number, offset
+    raise ValueError("Invalid public index integer.")
+
+
+def protobuf_fields(data):
+    offset = 0
+    while offset < len(data):
+        key, offset = read_varint(data, offset)
+        field, wire_type = divmod(key, 8)
+        if not field:
+            raise ValueError("Invalid public index field.")
+        if wire_type == 0:
+            value, offset = read_varint(data, offset)
+            yield field, value
+            continue
+        if wire_type == 2:
+            length, offset = read_varint(data, offset)
+        elif wire_type in (1, 5):
+            length = 8 if wire_type == 1 else 4
+        else:
+            raise ValueError("Unsupported public index field.")
+        end = offset + length
+        if end > len(data):
+            raise ValueError("Truncated public index field.")
+        yield field, data[offset:end]
+        offset = end
+
+
+def fetch_public_index(path, limit):
+    with urlopen(PUBLIC_INDEX_URL + path, timeout=3) as response:
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("Apple returned an oversized public index response.")
+    return data
+
+
+@lru_cache(maxsize=2)
+def public_index_config(_refresh_window):
+    # The refresh window keeps the current bucket group cached for up to five minutes.
+    data = fetch_public_index("currentBucketGroupConfig", 4096)
+    config = dict(protobuf_fields(data)).get(1)
+    if not isinstance(config, bytes):
+        raise ValueError("Missing public index configuration.")
+    fields = dict(protobuf_fields(config))
+    group, buckets, hash_length = (fields.get(field) for field in (1, 2, 3))
+    if not all(isinstance(value, int) and value > 0 for value in (group, buckets, hash_length)) or hash_length > 32:
+        raise ValueError("Invalid public index configuration.")
+    return group, buckets, hash_length
+
+
+def public_index_id(url):
+    group, buckets, hash_length = public_index_config(int(time.monotonic() // 300))
+    digest = hashlib.sha256(url.encode()).digest()[:hash_length]
+    bucket = int.from_bytes(digest, "little") % buckets
+    data = fetch_public_index(f"{group}/index/{bucket}", 2 * 1024 * 1024)
+    for field, entry in protobuf_fields(data):
+        if field != 2 or not isinstance(entry, bytes):
+            continue
+        fields = dict(protobuf_fields(entry))
+        record = fields.get(2)
+        if fields.get(1) != digest or not isinstance(record, bytes):
+            continue
+        article = dict(protobuf_fields(record)).get(1)
+        if isinstance(article, bytes):
+            article_id = article.decode("ascii")
+            if ARTICLE_ID.fullmatch(article_id):
+                return article_id
+    return None
 
 
 def search_queries(title, url):
@@ -150,6 +246,21 @@ class Resolver:
     def resolve(self, raw_url, title):
         url = article_url(raw_url)
         canonical = canonical_url(url)
+        # The index drops the query string, which may select an edition or story.
+        if not urlsplit(canonical).query:
+            try:
+                indexed_url = public_index_url(url)
+                article_id = public_index_id(indexed_url)
+            except (OSError, ValueError, HTTPException):
+                article_id = None
+            if article_id:
+                return {
+                    "status": "found",
+                    "appleNewsUrl": "https://apple.news/" + article_id,
+                    "publisherUrl": indexed_url,
+                    "title": "",
+                    "match": "public_index",
+                }
         story = STORY_ID.search(urlsplit(url).path)
         queries = search_queries(title, url)
         if not queries:
