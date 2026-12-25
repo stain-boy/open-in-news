@@ -4,6 +4,18 @@ This experimental Linux service accepts a publisher URL and optional headline an
 
 It implements the relay protocol already used by Apple News Redirect v1.7.2. Apple News itself opens on your iPhone or Mac through the extension.
 
+## Version 0.1.3
+
+This release keeps the repository's existing public-index lookup, signed search, optional tokenless hosting and strict URL/story-ID matching. It adds the individual-keyword fallback from 0.1.1 and the on-demand live section-feed fallback from 0.1.2. This integrated release is 0.1.3 because it also preserves repository changes that were absent from those standalone ZIPs.
+
+Section feeds run only after a completed search miss. They use URL-derived sections for the eight configured News Corp mastheads, including regional syndication hints, and verify publisher URL/story ID regardless of headline. At most six free/paid metadata feeds are checked per masthead, with at most 60 entries each and at most two mastheads. Metadata is cached for five minutes and feed results for one minute. A 12-second fallback allowance is reduced when necessary to target a 24-second overall request budget; an already slow primary search is not changed. Feed errors retain the original miss. Set `SECTION_FEED_FALLBACK=0` to disable this last fallback.
+
+`/health` now includes `version`, read from `VERSION`. The HTTP protocol remains API 1. For the systemd seedbox installation, use `~/apple-news-relay/update.sh` for the newest tagged version or add a version such as `0.1.3`. Use `--rollback` for the saved previous installation. See the [server guide](../README.md#updating-and-rolling-back) and [versioning guide](../../docs/VERSIONING.md) for installation and recovery instructions.
+
+Docker users should rebuild with the included Dockerfile, which copies `relay.py`, `section_feed.py` and `VERSION`. Existing data and compose settings must be retained. The systemd updater does not manage containers.
+
+On 25 December 2026, the live section-feed module resolved the supplied Advertiser and Mercury grain-harvest URLs to the correct Apple News article with an unrelated headline and a forced prior search miss. Its cold lookup took about 8.2 seconds. This demonstrates headline-independent feed discovery, not an Apple search-index lag. Regression and updater tests run in CI; they make no external Apple requests.
+
 ## Synology installation
 
 1. Extract this folder to your NAS, for example `/volume1/docker/apple-news-search-relay`.

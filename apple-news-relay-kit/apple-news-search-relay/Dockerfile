@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 COPY --from=signer /build/target/release/perun /usr/local/bin/perun
 COPY --from=signer /build/LICENSE /build/NOTICE /usr/share/doc/perun/
 WORKDIR /app
-COPY relay.py /app/relay.py
+COPY relay.py section_feed.py VERSION /app/
 ENV DATA_DIR=/data PYTHONUNBUFFERED=1
 VOLUME /data
 EXPOSE 8765

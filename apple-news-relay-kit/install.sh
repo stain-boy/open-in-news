@@ -44,6 +44,12 @@ if [ ! -f "$DEST/apple-news-search-relay/relay.py" ]; then
   cp -R "$SRC" "$DEST/apple-news-search-relay"
 fi
 RELAY="$DEST/apple-news-search-relay/relay.py"
+for name in update.sh update.py; do
+  if [ ! -e "$DEST/$name" ]; then
+    cp "$HERE/$name" "$DEST/$name"
+    chmod 700 "$DEST/$name"
+  fi
+done
 # The relay listens on every network interface as shipped. Limit it to this machine,
 # so the only way in is the HTTPS reverse proxy you put in front of it.
 if grep -q 'ThreadingHTTPServer(("0.0.0.0", port)' "$RELAY"; then

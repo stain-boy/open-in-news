@@ -222,6 +222,26 @@ your token in plain text, so treat it like the token.
 **Updating the extension in Orion:** delete the old extension first, then install the
 new one. Copying new files over the old ones leaves Orion running a mix of versions.
 
+## Updating and rolling back
+
+Fresh installations include `~/apple-news-relay/update.sh` and `update.py`. Existing installations need the one-time updater setup in [VERSIONING.md](../docs/VERSIONING.md#one-time-setup-on-an-existing-server).
+
+```sh
+~/apple-news-relay/update.sh
+~/apple-news-relay/update.sh 0.1.3
+~/apple-news-relay/update.sh --rollback
+```
+
+The first command installs the newest stable `relay-vX.Y.Z` tag. The second selects a published version, including an older version when needed. The third restores the previous saved installation without downloading from GitHub. The relay's signer can still require outbound Apple access when it starts.
+
+The updater supports this kit's **systemd user service**. It validates that `applenewsrelay.service` starts this installation's `run.sh`, stages and tests code while the current relay stays running, then switches a versioned release into place and checks `/health` with its expected version. It restores the previous code on failure. Local data, tokens, Perun assets, `run.sh`, service overrides and proxy configuration are retained. The first update also saves your pre-updater installation, even when it has no release tag.
+
+The listener is kept on `127.0.0.1`, including during rollback. Health checks connect directly to localhost without using proxy settings or following redirects. Startup may take up to three minutes. The check confirms readiness and version, not complete Apple News search coverage: test one known article after updating.
+
+For custom paths, use `DEST=/your/installed/path /path/to/update.sh`. The port is read from the installed `run.sh`; `--port` can override it. If your service overrides `RELAY_TOKEN`, supply the same value in the updater environment. Do not paste it into Git or shared logs. Detailed commands and extension versioning are in [VERSIONING.md](../docs/VERSIONING.md).
+
+Manual/nohup and Docker installations keep their existing deployment method; this systemd updater refuses an unsupported installation before stopping anything.
+
 ## Day to day
 
 With the systemd service (Option A):

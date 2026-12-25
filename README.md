@@ -1,4 +1,4 @@
-# Open in News+ 2.0.1
+# Open in News+
 
 Open in News+ looks for Apple News versions of publisher articles and opens
 matching links in the News app. An optional relay can help find articles when
@@ -13,16 +13,30 @@ requires your own subscription.
 - [Mac helper build and setup guide](extension/RELAY.md)
 - [Extension licence and attribution](extension/LICENSE.md)
 
+## Versions, updates and rollbacks
+
+Development stays on `main`. Known working releases receive separate immutable tags: `relay-v0.1.3` and `extension-v2.0.1`. The relay and extension can be updated independently; this relay update does not require reinstalling the extension.
+
+The server updater uses release tags, not a live `git pull` over running files. After its one-time installation, run on the seedbox:
+
+```sh
+~/apple-news-relay/update.sh              # newest stable relay release
+~/apple-news-relay/update.sh 0.1.3        # a specific published version
+~/apple-news-relay/update.sh --rollback  # the previous saved installation
+```
+
+It stages and tests code before restarting, checks the correct systemd user service, keeps the listener on localhost, and restores the previous installation if the readiness/version check fails. Data, credentials, Perun, launch settings and the HTTPS proxy stay outside releases. Nothing schedules unattended updates.
+
+See [the complete setup and rollback instructions](docs/VERSIONING.md), including installing the updater on an existing server, extension rollback, custom paths/tokens and the release process. The [relay guide](apple-news-relay-kit/README.md) covers the initial server installation. [The Codex handover](docs/CODEX_HANDOVER.md) records the changes and validation for the other session.
+
 ## Rebuild the generic extension
 
 The extension is ready to load from the `extension/` directory. It has no
-dependency installation or bundling step. From the repository root, use
-`git archive` to make a fresh package.
+dependency installation or bundling step. From the repository root, build from committed source:
 
 ```sh
-mkdir -p dist
-repo_root="$(pwd)"
-git archive --format=zip --output="$repo_root/dist/OpenInNews-2.0.1-generic.zip" HEAD:extension
+python3 scripts/build_release.py extension
+# Output: dist/extension-2.0.1.zip
 ```
 
 The archive is built from the committed extension tree, with `manifest.json`

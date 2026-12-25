@@ -21,6 +21,8 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
+RELAY_VERSION = Path(__file__).with_name("VERSION").read_text().strip()
+
 SEARCH_URL = "https://news-client-search.apple.com/v1/search"
 LOOKUP_URL = "https://api.apple-cloudkit.com/database/1/com.apple.news.public/production/public/records/lookup"
 PUBLIC_INDEX_URL = "https://news-assets.apple.com/owl-bucket-groups/"
@@ -166,7 +168,11 @@ def search_queries(title, url):
         middle = (len(keywords) - 1) / 2
         positions = sorted(range(len(keywords) - 1), key=lambda i: abs(i + 0.5 - middle))
         queries.extend(" ".join(keywords[i:i + 2]) for i in positions)
-    return list(dict.fromkeys(q for q in queries if q))[:12]
+    phrases = list(dict.fromkeys(q for q in queries if q))[:12]
+    # Broad terms only discover candidates; exact URL/story-ID checks select them.
+    keywords = dict.fromkeys(word for words in keyword_lists for word in words if len(word) >= 5)
+    singles = sorted(keywords, key=len, reverse=True)[:6]
+    return phrases + [word for word in singles if word not in phrases]
 
 
 def request_json(url, headers=None, payload=None):
@@ -340,7 +346,7 @@ def serve(resolver, token, port):
                 self.reply(401, {"message": "Incorrect relay token."})
                 return
             if self.path == "/health":
-                self.reply(200, {"status": "ready", "api": 1, "backend": "linux-sap", "appleAccountRequired": False})
+                self.reply(200, {"status": "ready", "api": 1, "backend": "linux-sap", "version": RELAY_VERSION, "appleAccountRequired": False})
                 return
             if self.path != "/resolve":
                 self.reply(404, {"message": "Unknown endpoint."})
@@ -379,4 +385,8 @@ if __name__ == "__main__":
         print("Relay requests do not require a token.", flush=True)
     else:
         print(f"Extension relay token: {token}", flush=True)
-    serve(Resolver(signer), token, port)
+    resolver = Resolver(signer)
+    if os.environ.get("SECTION_FEED_FALLBACK", "1").lower() not in ("0", "false", "off"):
+        from section_feed import SectionFeedResolver
+        resolver = SectionFeedResolver(resolver, article_url=article_url, canonical_url=canonical_url, story_id=STORY_ID, article_id=ARTICLE_ID)
+    serve(resolver, token, port)

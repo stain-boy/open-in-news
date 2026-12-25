@@ -1,0 +1,55 @@
+name: Check and release
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Relay regression tests
+        working-directory: apple-news-relay-kit/apple-news-search-relay
+        run: python3 -m unittest discover -s tests -v
+      - name: Updater regression tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Shell and extension syntax
+        run: |
+          bash -n apple-news-relay-kit/install.sh
+          bash -n apple-news-relay-kit/update.sh
+          for source in extension/*.js; do node --check "$source"; done
+      - name: Build both committed release packages
+        run: |
+          python3 scripts/build_release.py relay
+          python3 scripts/build_release.py extension
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Publish immutable tags and downloadable releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 scripts/publish_releases.py
